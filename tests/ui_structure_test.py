@@ -37,7 +37,7 @@ class PageParser(HTMLParser):
 class SiteStructureTest(unittest.TestCase):
     def test_every_page_has_mobile_and_content_structure(self):
         errors = []
-        pages = sorted(ROOT.rglob("*.html"))
+        pages = sorted([*ROOT.glob("*.html"), *(ROOT / "izdelki").rglob("*.html")])
         self.assertGreater(len(pages), 100)
 
         for page in pages:

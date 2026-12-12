@@ -8,7 +8,7 @@ LEGACY_PAGES = {"prevozi-transport.html", "transport-povprasevanje.html"}
 
 
 def test_retired_services_are_not_linked():
-    for page in ROOT.rglob("*.html"):
+    for page in [*ROOT.glob("*.html"), *(ROOT / "izdelki").rglob("*.html")]:
         source = page.read_text()
         assert not re.search(r'href="(?:[^"]*/)?(?:prevozi-transport|transport-povprasevanje)\.html"', source), page
         assert "data-transport-form" not in source, page

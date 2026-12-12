@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     updated = 0
-    for path in ROOT.rglob("*.html"):
+    for path in [*ROOT.glob("*.html"), *(ROOT / "izdelki").rglob("*.html")]:
         document = path.read_text(encoding="utf-8")
         if not FOOTER_PATTERN.search(document):
             continue
