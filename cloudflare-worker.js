@@ -1482,20 +1482,22 @@ const DEFAULT_PRODUCTS = {
       "price": "11,97 €",
       "badge": "Vodni madeži",
       "sku": "DZ-CP035",
-      "availability": "Na zalogi",
-      "delivery": "Po potrditvi dobavitelja",
+      "availability": "Ni na zalogi",
+      "delivery": "Dobavni rok trenutno ni znan",
       "shippingNote": "Poštnina 5,90 €; nad 60 € brezplačna poštnina",
       "brand": "CarPro",
       "compatibility": "lak, plastika, steklo in C.Quartz zaščitni premazi",
       "orderNote": "500 ml; odstranjevalec mineralnih depozitov in vodnih madežev.",
-      "checkoutEnabled": true,
-      "cartEnabled": true,
+      "checkoutEnabled": false,
+      "cartEnabled": false,
       "checkoutAmount": 1197,
       "featured": false,
       "searchTerms": "carpro spotless 2.0 cleaner 500ml vodni madeži mineralni depoziti vodni kamen lak steklo cquartz",
       "image": "images/products/carpro-spotless-cleaner-500ml.avif",
       "imageAlt": "CarPro Spotless 2.0 Cleaner 500ml",
-      "theme": "linear-gradient(135deg, #0ea5e9, #111827)"
+      "theme": "linear-gradient(135deg, #0ea5e9, #111827)",
+      "stockStatus": "out_of_stock",
+      "catalogSuspended": true
     },
     {
       "name": "Kwazar Mercury Super Pro+ 1L 360 Modra",
@@ -3858,7 +3860,15 @@ const readProducts = async (env) => {
       // renders its payment button. Do not let that stale flag shadow the
       // bundled, versioned opt-in. KV-only products still honor an explicit
       // false value, so administrators can disable those products normally.
-      if (bundledProduct?.checkoutEnabled === true && Number(bundledProduct.checkoutAmount || 0) >= 50) {
+      if (bundledProduct?.catalogSuspended === true) {
+        // Explicit versioned sales pause: stale KV rows must not reactivate this SKU.
+        // Remove catalogSuspended in products.json and update availability to resume sales.
+        mergedProduct.stockStatus = 'out_of_stock';
+        mergedProduct.availability = 'Ni na zalogi';
+        mergedProduct.delivery = 'Dobavni rok trenutno ni znan';
+        mergedProduct.checkoutEnabled = false;
+        mergedProduct.cartEnabled = false;
+      } else if (bundledProduct?.checkoutEnabled === true && Number(bundledProduct.checkoutAmount || 0) >= 50) {
         mergedProduct.checkoutEnabled = true;
       }
       return normalizeProduct(mergedProduct, categories);

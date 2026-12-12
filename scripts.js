@@ -409,6 +409,14 @@ const loadProducts = async () => {
     console.error('Kataloga izdelkov iz Products KV ni bilo mogoče naložiti; uporabljen bo lokalni katalog.', error);
   }
 
+  // Protect the storefront during a deployment overlap, when an older KV/Worker
+  // response may still list an explicitly paused bundled SKU as available.
+  const suspendedSkus = new Set(bundledProducts.filter((product) => product.catalogSuspended === true)
+    .map((product) => String(product.sku || '').trim().toUpperCase()));
+  products = products.map((product) => suspendedSkus.has(String(product.sku || '').trim().toUpperCase())
+    ? { ...product, stockStatus: 'out_of_stock', availability: 'Ni na zalogi',
+        delivery: 'Dobavni rok trenutno ni znan', checkoutEnabled: false, cartEnabled: false }
+    : product);
   buildCanonicalBrandNames(products);
   currentProducts = products.map(normalizeProduct).filter((product) => product.sku && product.name);
   if (!currentProducts.length && bundledProducts.length) {
@@ -999,10 +1007,19 @@ const renderFeaturedProducts = () => {
     const label = String(product.categoryLabel || '').toLowerCase();
     return !category.includes('avto-del') && !category.includes('rabljeni') && !label.includes('avto del');
   });
+  const seenSkus = new Set();
+  const seenProductUrls = new Set();
   const featuredProducts = [
     ...featuredPool.filter((product) => product.featured),
     ...featuredPool.filter((product) => !product.featured),
-  ].slice(0, 10);
+  ].filter((product) => {
+    const sku = String(product.sku || '').trim().toUpperCase();
+    const url = createProductUrl(product);
+    if (seenSkus.has(sku) || seenProductUrls.has(url)) return false;
+    seenSkus.add(sku);
+    seenProductUrls.add(url);
+    return true;
+  }).slice(0, 10);
   featuredGrids.forEach((grid) => {
     grid.innerHTML = featuredProducts.length
       ? featuredProducts.map(renderFeaturedProductCard).join('')
@@ -1482,62 +1499,7 @@ if (revealTargets.length) {
   });
 })();
 
-// Transport enquiry: reveal only fields relevant to the selected customer and cargo type.
-document.querySelectorAll('[data-transport-form]').forEach((form) => {
-  const transportType = form.querySelector('#transport-type');
-  const companyField = form.querySelector('[data-company-field]');
-  const companyRadios = form.querySelectorAll('input[name="Vrsta naročnika"]');
-  const conditionalSections = form.querySelectorAll('[data-conditional-section]');
 
-  const setSectionState = (section, isActive) => {
-    section.hidden = !isActive;
-    section.setAttribute('aria-hidden', String(!isActive));
-    section.querySelectorAll('input, select, textarea').forEach((field) => {
-      field.disabled = !isActive;
-      if (field.dataset.requiredWhenVisible !== undefined) field.required = isActive;
-    });
-  };
-
-  const updateTransportFields = () => {
-    const type = transportType?.value || '';
-    const vehicleTypes = ['vehicle', 'non-driving-vehicle', 'motorcycle'];
-    const cargoTypes = ['parts', 'goods', 'other'];
-    conditionalSections.forEach((section) => {
-      const isActive = section.dataset.conditionalSection === 'vehicle'
-        ? vehicleTypes.includes(type)
-        : cargoTypes.includes(type);
-      setSectionState(section, isActive);
-    });
-  };
-
-  const updateCompanyField = () => {
-    const isCompany = form.querySelector('input[name="Vrsta naročnika"]:checked')?.value === 'Podjetje';
-    if (!companyField) return;
-    companyField.hidden = !isCompany;
-    companyField.querySelectorAll('input').forEach((field) => { field.disabled = !isCompany; });
-  };
-
-  transportType?.addEventListener('change', updateTransportFields);
-  companyRadios.forEach((radio) => radio.addEventListener('change', updateCompanyField));
-  form.addEventListener('reset', () => window.setTimeout(() => {
-    updateTransportFields();
-    updateCompanyField();
-  }, 0));
-  updateTransportFields();
-  updateCompanyField();
-
-  // Prevent selecting a pickup date that has already passed.
-  const pickupDate = form.querySelector('#pickup-date');
-  if (pickupDate) {
-    const today = new Date();
-    const localToday = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, '0'),
-      String(today.getDate()).padStart(2, '0'),
-    ].join('-');
-    pickupDate.min = localToday;
-  }
-});
 
 
 // Privacy information notice. Cloudflare Web Analytics is configured in Cloudflare,

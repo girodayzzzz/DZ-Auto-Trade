@@ -19,7 +19,8 @@ class Parser(HTMLParser):
 
 def err(msg): errors.append(msg)
 public=[]
-for f in sorted(ROOT.rglob('*.html')):
+# Only deployed static pages, never Git refs, dependency or build metadata.
+for f in sorted([*ROOT.glob('*.html'), *(ROOT/'izdelki').rglob('*.html')]):
  p=Parser(); text=f.read_text(encoding='utf-8'); p.feed(text)
  robots=[a.get('content','').lower() for t,a in p.tags if t=='meta' and a.get('name','').lower()=='robots']
  indexable=not any('noindex' in x for x in robots)
@@ -59,6 +60,7 @@ for f in sorted(ROOT.rglob('*.html')):
   if not attr or not a.get(attr) or tag=='link' and a.get('rel') in {'canonical','preconnect'}: continue
   u=urlsplit(a[attr]); path=unquote(u.path)
   if u.scheme or a[attr].startswith(('#','mailto:','tel:','data:')): continue
+  if f.name=='dz-app.html' and path in {'/api/team/login','/api/team/logout'}: continue
   target=(ROOT/path.lstrip('/')) if path.startswith('/') else base_dir/path
   if path in {'','/'}: target=ROOT/'index.html'
   if not target.exists(): err(f'{f.name}: broken internal {attr}={a[attr]}')
@@ -75,11 +77,14 @@ for loc in locs:
  target=ROOT/('index.html' if path=='/' else path.lstrip('/'))
  if not target.exists(): err(f'sitemap missing file: {loc}')
 robots=(ROOT/'robots.txt').read_text()
-if 'Disallow: /' in robots or f'Sitemap: {SITE}/sitemap.xml' not in robots: err('robots.txt blocks site or misses sitemap')
+if re.search(r'^Disallow:\s*/\s*$', robots, re.M) or f'Sitemap: {SITE}/sitemap.xml' not in robots: err('robots.txt blocks site or misses sitemap')
 titles={}; descs={}
 for f in public:
- s=f.read_text(); title=re.search(r'<title>(.*?)</title>',s,re.S).group(1); desc=re.search(r'<meta name="description" content="(.*?)"',s,re.S).group(1)
- for kind,val,seen in [('title',title,titles),('description',desc,descs)]:
+ s=f.read_text(encoding='utf-8'); p=Parser(); p.feed(s)
+ title=re.search(r'<title>(.*?)</title>',s,re.I|re.S)
+ desc=next((a.get('content') for t,a in p.tags if t=='meta' and a.get('name')=='description'),None)
+ for kind,val,seen in [('title',title.group(1) if title else None,titles),('description',desc,descs)]:
+  if not val: continue # Missing fields were already reported above.
   if val in seen: err(f'duplicate {kind}: {seen[val]} and {f.name}')
   seen[val]=f.name
 if errors:

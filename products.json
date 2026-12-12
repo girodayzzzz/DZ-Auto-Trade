@@ -1479,7 +1479,7 @@
       "badge": "Vodni madeži",
       "sku": "DZ-CP035",
       "availability": "Ni na zalogi",
-      "delivery": "Po potrditvi dobavitelja",
+      "delivery": "Dobavni rok trenutno ni znan",
       "shippingNote": "Poštnina 5,90 €; nad 60 € brezplačna poštnina",
       "brand": "CarPro",
       "compatibility": "lak, plastika, steklo in C.Quartz zaščitni premazi",
@@ -1491,7 +1491,9 @@
       "searchTerms": "carpro spotless 2.0 cleaner 500ml vodni madeži mineralni depoziti vodni kamen lak steklo cquartz",
       "image": "images/products/carpro-spotless-cleaner-500ml.avif",
       "imageAlt": "CarPro Spotless 2.0 Cleaner 500ml",
-      "theme": "linear-gradient(135deg, #0ea5e9, #111827)"
+      "theme": "linear-gradient(135deg, #0ea5e9, #111827)",
+      "stockStatus": "out_of_stock",
+      "catalogSuspended": true
     },
     {
       "name": "Kwazar Mercury Super Pro+ 1L 360 Modra",

@@ -6,7 +6,6 @@ FORM_ENDPOINTS = {
     "contact": "https://formspree.io/f/xwvgbkwn",
     "parts": "https://formspree.io/f/xojglvjj",
     "vehicle-sale": "https://formspree.io/f/mgoglogj",
-    "transport": "https://formspree.io/f/xlgqwjro",
 }
 IGNORED_FORM_FILES = {"admin-panel.html", "dz-app.html"}
 

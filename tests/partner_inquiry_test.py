@@ -10,7 +10,7 @@ def test_partner_inquiry_form_is_removed_from_the_public_site():
     assert "partnersko-povprasevanje.html" not in (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     assert "partner:" not in (ROOT / "formspree-config.js").read_text(encoding="utf-8")
 
-    for page in ROOT.rglob("*.html"):
+    for page in [*ROOT.glob("*.html"), *(ROOT / "izdelki").rglob("*.html")]:
         assert "partnersko-povprasevanje.html" not in page.read_text(encoding="utf-8"), page
 
     public_pages = (ROOT / "index.html", ROOT / "kontakt.html")
