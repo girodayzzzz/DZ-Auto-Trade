@@ -9,6 +9,15 @@ const { default: worker } = await import(`${pathToFileURL(testModulePath)}?${Dat
 
 const saved = new Map();
 const currentProducts = [{
+  sku: 'DZ-CP035',
+  name: 'CarPro Spotless 2.0 Cleaner 500ml',
+  category: 'cistila',
+  availability: 'Na zalogi',
+  stockStatus: 'supplier',
+  checkoutAmount: 1197,
+  checkoutEnabled: true,
+  cartEnabled: true,
+}, {
   name: 'KV test product',
   category: 'cistila',
   sku: 'KV-NEW',
@@ -90,6 +99,12 @@ try {
   const publicCatalogResponse = await worker.fetch(new Request('https://dzautotrade.si/api/products'), { PRODUCTS_KV: kv });
   const publicCatalog = await publicCatalogResponse.json();
   assert.ok(publicCatalog.products.length >= currentProducts.length);
+  const suspended = publicCatalog.products.find((product) => product.sku === 'DZ-CP035');
+  assert.equal(suspended.availability, 'Ni na zalogi');
+  assert.equal(suspended.stockStatus, 'out_of_stock');
+  assert.equal(suspended.checkoutEnabled, false);
+  assert.equal(suspended.cartEnabled, false);
+
   assert.ok(publicCatalog.products.every((product) => !('supplierPrice' in product) && !('purchaseUrl' in product)), 'public catalog must not expose supplier data');
 
   const spoofedAdminResponse = await worker.fetch(new Request('https://dzautotrade.si/api/admin/products', {
@@ -268,6 +283,16 @@ try {
   }), { PRODUCTS: kv, STRIPE_SECRET_KEY: 'sk_test_mock' });
   assert.equal(outOfStockResponse.status, 400);
   assert.equal((await outOfStockResponse.json()).code, 'PRODUCT_NOT_AVAILABLE');
+  const previousStripeRequest = stripeRequest;
+  const suspendedResponse = await worker.fetch(new Request('https://dzautotrade.si/api/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://dzautotrade.si', 'CF-Connecting-IP': 'suspended-sku-test' },
+    body: JSON.stringify({ sku: 'DZ-CP035', quantity: 1 }),
+  }), { PRODUCTS: kv, STRIPE_SECRET_KEY: 'sk_test_mock' });
+  assert.equal(suspendedResponse.status, 400);
+  assert.equal((await suspendedResponse.json()).code, 'PRODUCT_NOT_AVAILABLE');
+  assert.equal(stripeRequest, previousStripeRequest, 'a suspended item must not create a Stripe session');
+
 
   const anonymousAdminResponse = await worker.fetch(new Request('https://dzautotrade.si/api/admin/products', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: currentProducts[0] }),

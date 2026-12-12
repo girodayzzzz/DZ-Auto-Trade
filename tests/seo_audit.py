@@ -59,6 +59,7 @@ for f in sorted(ROOT.rglob('*.html')):
   if not attr or not a.get(attr) or tag=='link' and a.get('rel') in {'canonical','preconnect'}: continue
   u=urlsplit(a[attr]); path=unquote(u.path)
   if u.scheme or a[attr].startswith(('#','mailto:','tel:','data:')): continue
+  if f.name=='dz-app.html' and path in {'/api/team/login','/api/team/logout'}: continue
   target=(ROOT/path.lstrip('/')) if path.startswith('/') else base_dir/path
   if path in {'','/'}: target=ROOT/'index.html'
   if not target.exists(): err(f'{f.name}: broken internal {attr}={a[attr]}')
@@ -75,7 +76,7 @@ for loc in locs:
  target=ROOT/('index.html' if path=='/' else path.lstrip('/'))
  if not target.exists(): err(f'sitemap missing file: {loc}')
 robots=(ROOT/'robots.txt').read_text()
-if 'Disallow: /' in robots or f'Sitemap: {SITE}/sitemap.xml' not in robots: err('robots.txt blocks site or misses sitemap')
+if re.search(r'^Disallow:\s*/\s*$', robots, re.M) or f'Sitemap: {SITE}/sitemap.xml' not in robots: err('robots.txt blocks site or misses sitemap')
 titles={}; descs={}
 for f in public:
  s=f.read_text(); title=re.search(r'<title>(.*?)</title>',s,re.S).group(1); desc=re.search(r'<meta name="description" content="(.*?)"',s,re.S).group(1)

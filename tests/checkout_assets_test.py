@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 EXPECTED_CHECKOUT_VERSION = "2026-09-10-1"
-EXPECTED_SCRIPTS_VERSION = "2026-08-25-1"
+EXPECTED_SCRIPTS_VERSION = "2026-12-12-1"
 
 html_files = list(Path(__file__).resolve().parents[1].glob("*.html"))
 checkout_refs = []

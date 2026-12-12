@@ -45,7 +45,6 @@ FOOTER = '''<footer class="site-footer">
             <li><a href="zunanje-ciscenje.html">Zunanje čiščenje</a></li>
             <li><a href="poliranje-zascita.html">Poliranje in zaščita</a></li>
             <li><a href="mesecno-ciscenje.html">Mesečno čiščenje</a></li>
-            <li><a href="prevozi-transport.html">Prevozi in transport</a></li>
             <li><a href="posredniska-prodaja.html">Posredniška prodaja</a></li>
             <li><a href="iscem-vozilo.html">Iščem vozilo</a></li>
           </ul>
@@ -56,7 +55,6 @@ FOOTER = '''<footer class="site-footer">
             <li><a href="o-nas.html">O nas</a></li>
             <li><a href="kontakt.html">Splošni kontakt</a></li>
             <li><a href="avto-deli-povprasevanje.html">Avto deli – povpraševanje</a></li>
-            <li><a href="transport-povprasevanje.html">Transport – povpraševanje</a></li>
             <li><a href="prodaja-avta.html">Prodaja vozila</a></li>
             <li><a href="vodic-za-nakup.html">Vodič za nakup</a></li>
             <li><a href="pogosta-vprasanja.html">Pogosta vprašanja</a></li>

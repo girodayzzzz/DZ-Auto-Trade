@@ -5,11 +5,11 @@
   const DEFAULT_DESCRIPTION = 'DZ Auto Trade: rezervni deli po VIN, avtokozmetika, orodje in oprema za delavnice. Povpraševanje za nove in rabljene avtomobilske dele v Sloveniji.';
   const PUBLIC_PAGES = new Set([
     '/', '/index.html', '/trgovina.html', '/product.html', '/avto-trznica.html', '/storitve.html',
-    '/posredniska-prodaja.html', '/prevozi-transport.html', '/notranje-ciscenje.html', '/zunanje-ciscenje.html',
+    '/posredniska-prodaja.html', '/notranje-ciscenje.html', '/zunanje-ciscenje.html',
     '/globinsko-ciscenje.html', '/poliranje-zascita.html', '/vodic-za-nakup.html', '/dostava-placila.html',
     '/pogosta-vprasanja.html', '/o-nas.html', '/kontakt.html', '/splosni-pogoji.html', '/politika-zasebnosti.html',
     '/politika-piskotkov.html', '/vracila-reklamacije.html', '/ciscenje-vozil.html', '/prodaja-avta.html',
-    '/avto-deli-povprasevanje.html', '/transport-povprasevanje.html', '/mesecno-ciscenje.html',
+    '/avto-deli-povprasevanje.html', '/mesecno-ciscenje.html',
     '/placilo-uspesno.html', '/placilo-preklicano.html'
   ]);
 
