@@ -42,4 +42,7 @@ def test_browser_catalog_matches_canonical_catalog():
 def test_migration_gate_is_schema_only_for_automatic_push():
     source = (ROOT / ".github/workflows/deploy-worker.yml").read_text()
     assert 'git diff --name-only "$BEFORE_SHA" HEAD -- migrations/ tools/configure_vehicle_bindings.py wrangler.toml' in source
-    assert "steps.vehicle-schema.outputs.migrate == 'true'" in source
+    assert "d1 migrations apply" not in source
+    assert "inputs.deploy_worker" in source
+    assert "default: false" in source
+    assert "github.ref == 'refs/heads/main'" in source
