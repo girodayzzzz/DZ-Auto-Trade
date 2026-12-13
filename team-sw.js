@@ -1,1 +1,21 @@
-const CACHE='dz-team-shell-v3';const SHELL=['/team.css','/team-app.js','/vehicle-admin.js'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))) });
+const CACHE = 'dz-team-shell-v4';
+const SHELL = ['/team.css','/team-app.js','/vehicle-admin.js'];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+});
+self.addEventListener('activate', (event) => {
+  // Only remove obsolete versions owned by this service worker. Other
+  // storefront caches on the same origin must be left alone.
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys
+    .filter((key) => /^dz-team-shell-v\d+$/.test(key) && key !== CACHE)
+    .map((key) => caches.delete(key)))));
+});
+self.addEventListener('fetch', (event) => {
+  const u = new URL(event.request.url);
+  if (event.request.method !== 'GET' || u.origin !== self.location.origin ||
+      u.pathname.startsWith('/api/') || u.search || !SHELL.includes(u.pathname)) return;
+  // No private pages, API data, cross-origin resources or arbitrary URLs enter
+  // the offline fallback. Only the pre-cached, static app assets are eligible.
+  event.respondWith(fetch(event.request).catch(async () =>
+    (await (await caches.open(CACHE)).match(event.request)) || Response.error()));
+});
