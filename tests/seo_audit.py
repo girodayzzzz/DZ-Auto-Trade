@@ -71,6 +71,7 @@ expected={SITE+'/' if f==ROOT/'index.html' else f'{SITE}/{f.relative_to(ROOT).as
 # Checkout result pages are deliberately excluded; all ordinary public pages must be present.
 expected-={f'{SITE}/placilo-uspesno.html',f'{SITE}/placilo-preklicano.html'}
 if expected-set(locs): err(f'sitemap missing: {sorted(expected-set(locs))}')
+if set(locs)-expected: err(f'sitemap includes unexpected/non-indexable URLs: {sorted(set(locs)-expected)}')
 for loc in locs:
  if not loc.startswith(SITE+'/'): err(f'sitemap non-primary URL: {loc}')
  path=urlsplit(loc).path

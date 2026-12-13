@@ -1,0 +1,25 @@
+/* Compact catalog layout; no cart or payment behavior changes. */
+@media (min-width: 1240px) {
+  body.shop-page:has([data-product-grid]) .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: .85rem;
+  }
+  .shop-page .product-card-pro h3 { overflow-wrap: anywhere; }
+  .shop-page .product-card-pro .product-body { padding: .8rem; }
+  .shop-page .facet-options { max-height: 174px; }
+}
+@media (max-width: 560px) {
+  .shop-page .catalog-search-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shop-page .catalog-search-wrap > label { grid-column: auto; }
+  .shop-page .catalog-search-wrap :is(input, select) { font-size: 16px; }
+  .shop-page .product-card-pro h3 { overflow-wrap: anywhere; }
+}
+.shop-page .catalog-search-wrap :is(input, select):focus-visible,
+.shop-page .filter-btn:focus-visible,
+.shop-page .facet-option:focus-within {
+  outline: 2px solid #e4eaf5;
+  outline-offset: 2px;
+}
+.shop-page .product-card-pro .product-actions > button { min-height: 44px; }
