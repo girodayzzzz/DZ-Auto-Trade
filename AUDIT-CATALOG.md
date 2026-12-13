@@ -1,0 +1,5 @@
+# Catalog integrity – read-only reconciliation
+
+Public API snapshot: 152 rows, repository 143. Storefront showed 147 purchasable items. Four confirmed duplicates map legacy to current SKU: 2026-01 → DZ-CP01, 2026-02 → DZ-CP02, 2026-03 → DZ-CP03, 2026-05 → DZ-CP05. Hide equivalents in listing only, when their commercial identity/price/shipping/stock match and the current SKU is enabled. No KV writes, cart remapping, or checkout changes. Other remote-only SKU entries remain visible and need owner review (including 2026-04, whose name differs). Dynamic KV-only product links fall back to the existing noindex product detail page rather than assuming a generated HTML page exists.
+
+Owner: export/backup KV before reconciling any rows; compare SKU, price, stock, delivery, image and physical product identity. Do not delete historic SKUs or orders. Confirm supplier lead times. The repository remains the source of static generated pages; KV can contain legitimate additions. No automatic overwrites are proposed.

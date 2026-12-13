@@ -136,6 +136,27 @@ const bundledProductImagesBySku = new Map(
     .map((product) => [String(product.sku).trim().toUpperCase(), String(product.image).trim()])
 );
 let currentProducts = bundledProducts;
+let storefrontProducts = bundledProducts;
+
+// Historical KV aliases confirmed in the public catalog on 14 Dec 2026.
+// Hide only redundant listing cards, never delete rows or rewrite cart SKUs.
+const LEGACY_STOREFRONT_ALIASES = new Map([
+  ['2026-01', 'DZ-CP01'],
+  ['2026-02', 'DZ-CP02'],
+  ['2026-03', 'DZ-CP03'],
+  ['2026-05', 'DZ-CP05'],
+]);
+const selectStorefrontProducts = (products) => {
+  const bySku = new Map(products.map((p) => [String(p.sku).trim().toUpperCase(), p]));
+  return products.filter((legacy) => {
+    const canonicalSku = LEGACY_STOREFRONT_ALIASES.get(String(legacy.sku).trim().toUpperCase());
+    const canonical = bySku.get(canonicalSku);
+    if (!canonical || canonical.checkoutEnabled !== true || canonical.cartEnabled !== true) return true;
+    // Keep both listings if identity, price, shipping or stock no longer agree.
+    const sameFields = ['name', 'brand', 'category', 'partNumber', 'price', 'regularPrice', 'checkoutAmount', 'shippingAmount', 'stockStatus'];
+    return !sameFields.every((key) => String(legacy[key] ?? '') === String(canonical[key] ?? ''));
+  });
+};
 let currentCategories = [
   { id: 'vse-za-servis-vozila', label: 'Vse za servis vozila' },
   { id: 'cistila', label: 'Čistila' },
@@ -417,13 +438,16 @@ const loadProducts = async () => {
     ? { ...product, stockStatus: 'out_of_stock', availability: 'Ni na zalogi',
         delivery: 'Dobavni rok trenutno ni znan', checkoutEnabled: false, cartEnabled: false }
     : product);
+  const visibleSkus = new Set(selectStorefrontProducts(products).map((product) => product.sku));
   buildCanonicalBrandNames(products);
   currentProducts = products.map(normalizeProduct).filter((product) => product.sku && product.name);
   if (!currentProducts.length && bundledProducts.length) {
     console.error('Prejeti katalog nima veljavnih izdelkov; uporabljen bo lokalni katalog.');
     buildCanonicalBrandNames(bundledProducts);
     currentProducts = bundledProducts.map(normalizeProduct);
+    bundledProducts.forEach((product) => visibleSkus.add(product.sku));
   }
+  storefrontProducts = currentProducts.filter((product) => visibleSkus.has(product.sku));
   currentCategories = categories.length ? categories : deriveCategoriesFromProducts(currentProducts);
   validateProductsForDevelopment(currentProducts);
 };
@@ -438,7 +462,7 @@ const formatProductCountLabel = (count) => {
 
 const updateTotalProductCountLink = () => {
   if (!totalProductCountLink) return;
-  const total = currentProducts.filter(isCheckoutReady).length;
+  const total = storefrontProducts.filter(isCheckoutReady).length;
   totalProductCountLink.innerHTML = `Poglej vseh ${formatProductCountLabel(total)} <span aria-hidden="true">→</span>`;
 };
 
@@ -453,9 +477,9 @@ const productMatchesFacets = (product, ignoredKey = '') => facetDefinitions.ever
 const renderAdvancedFilters = () => {
   if (!facetFilters) return;
   facetFilters.innerHTML = facetDefinitions.map(({ key, label }, index) => {
-    const values = uniqueSorted(currentProducts.flatMap((product) => getFacetValues(product, key)));
+    const values = uniqueSorted(storefrontProducts.flatMap((product) => getFacetValues(product, key)));
     const options = values.map((value) => {
-      const count = currentProducts.filter((product) => isCheckoutReady(product) && (activeFilter === 'all' || product.category === activeFilter) && productMatchesFacets(product, key) && getFacetValues(product, key).includes(value)).length;
+      const count = storefrontProducts.filter((product) => isCheckoutReady(product) && (activeFilter === 'all' || product.category === activeFilter) && productMatchesFacets(product, key) && getFacetValues(product, key).includes(value)).length;
       const checked = selectedFacets[key].has(value);
       const id = `facet-${key}-${slugifyFacet(value)}`;
       return `<label class="facet-option${count ? '' : ' is-disabled'}" for="${id}"><input id="${id}" type="checkbox" value="${escapeHtml(value)}" data-facet="${key}"${checked ? ' checked' : ''}${count ? '' : ' disabled'} /><span>${escapeHtml(facetLabel(key, value))}</span><strong>${count}</strong></label>`;
@@ -470,7 +494,10 @@ const productSlug = (product = {}) => String(product.name || product.sku || 'izd
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/(^-|-$)/g, '');
-const createProductUrl = (product) => `/izdelki/izdelek-${productSlug(product)}.html`;
+const bundledSlugs = new Map(bundledProducts.map((product) => [product.sku, productSlug(product)]));
+const createProductUrl = (product) => bundledSlugs.get(product.sku) === productSlug(product)
+  ? `/izdelki/izdelek-${productSlug(product)}.html`
+  : `/product.html?sku=${encodeURIComponent(product.sku)}`;
 
 const createInquiryUrl = (product) => {
   const params = new URLSearchParams({
@@ -691,7 +718,7 @@ const productMatchesSearch = (product, query) => {
 const getVisibleProducts = () => {
   const query = productSearch?.value.trim() ?? '';
   const sort = productSort?.value ?? 'featured';
-  const filtered = currentProducts.filter((product) => {
+  const filtered = storefrontProducts.filter((product) => {
     const purchasable = isCheckoutReady(product);
     const matchesCategory = activeFilter === 'all' || product.category === activeFilter;
     return purchasable && matchesCategory && productMatchesFacets(product) && productMatchesSearch(product, query);
@@ -819,7 +846,7 @@ const renderProductDescription = ({ intro, sections }) => `
     ${sections.length ? `<div class="product-description-sections">${sections.map((section) => `<details${/^Prednosti$/i.test(section.title) ? ' open' : ''}><summary>${escapeHtml(section.title)}</summary><div class="product-description-content">${renderDescriptionText(section.content)}</div></details>`).join('')}</div>` : ''}
   </section>`;
 
-const getRelatedProducts = (product, limit = 4) => currentProducts
+const getRelatedProducts = (product, limit = 4) => storefrontProducts
   .filter((item) => item.sku !== product.sku && isCheckoutReady(item))
   .map((item) => {
     let score = 0;
@@ -856,7 +883,7 @@ const renderProductDetail = () => {
     return;
   }
   document.title = `DZ Auto Trade | ${product.name}`;
-  const productUrl = `https://dzautotrade.si/${createProductUrl(product)}`;
+  const productUrl = `https://dzautotrade.si${createProductUrl(product)}`;
   const productImage = getProductImage(product);
   const absoluteProductImage = productImage.startsWith('http') || productImage.startsWith('data:')
     ? productImage
@@ -993,7 +1020,7 @@ const getFeaturedSummary = (description = '') => {
 const renderFeaturedProducts = () => {
   if (!featuredGrids.length) return;
 
-  const purchasableProducts = currentProducts.filter(isCheckoutReady);
+  const purchasableProducts = storefrontProducts.filter(isCheckoutReady);
   // Homepage highlights focus on tools and vehicle-care products, not spare parts.
   const homepageCategories = /^(orodja|cistila|poliranje-in-zascita|tehnicni-spreji)$/i;
   const homepageCategoryLabel = /(orodja|čistila|nega|poliranje|zaščita|tehnični spreji)/i;
@@ -1030,9 +1057,9 @@ const renderFeaturedProducts = () => {
 const renderSearchSuggestions = () => {
   if (!searchSuggestions) return;
   const suggestions = uniqueSorted([
-    ...currentProducts.map((product) => product.brand),
+    ...storefrontProducts.map((product) => product.brand),
     ...currentCategories.map((category) => category.label),
-    ...currentProducts.filter((product) => product.featured).slice(0, 12).map((product) => product.name),
+    ...storefrontProducts.filter((product) => product.featured).slice(0, 12).map((product) => product.name),
   ]).slice(0, 40);
   searchSuggestions.innerHTML = suggestions.map((suggestion) => `<option value="${escapeHtml(suggestion)}"></option>`).join('');
 };
@@ -1078,7 +1105,7 @@ const bindFilterButtons = () => {
 
 const renderFilters = () => {
   if (!filterList) return;
-  const purchasableProducts = currentProducts.filter(isCheckoutReady);
+  const purchasableProducts = storefrontProducts.filter(isCheckoutReady);
   const countByCategory = purchasableProducts.reduce((counts, product) => {
     counts[product.category] = (counts[product.category] || 0) + 1;
     return counts;
