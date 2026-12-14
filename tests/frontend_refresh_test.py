@@ -39,10 +39,14 @@ def test_browser_catalog_matches_canonical_catalog():
     assert product["catalogSuspended"] is True
 
 
-def test_migration_gate_is_schema_only_for_automatic_push():
+def test_deploy_is_manual_and_migrations_are_never_run():
     source = (ROOT / ".github/workflows/deploy-worker.yml").read_text()
-    assert 'git diff --name-only "$BEFORE_SHA" HEAD -- migrations/ tools/configure_vehicle_bindings.py wrangler.toml' in source
     assert "d1 migrations apply" not in source
-    assert "inputs.deploy_worker" in source
     assert "default: false" in source
-    assert "github.ref == 'refs/heads/main'" in source
+    preflight = source.split("\n  preflight:\n", 1)[1].split("\n  deploy:\n", 1)[0]
+    assert "github.event_name == 'workflow_dispatch' && (inputs.verify_cloudflare || inputs.deploy_worker)" in preflight
+    assert "github.event_name == 'pull_request'" not in preflight
+    deploy = source.split("\n  deploy:\n", 1)[1]
+    assert "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_worker && inputs.deployment_confirmation == 'DEPLOY dz-auto-trade-products'" in deploy
+    assert "needs: [test-and-deploy, preflight]" in deploy
+    assert "github.event_name == 'push'" not in deploy
