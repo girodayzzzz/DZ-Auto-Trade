@@ -81,12 +81,7 @@ jobs:
           python -m pytest -q
   preflight:
     needs: test-and-deploy
-    # Temporary one-time verification of this owner-requested, same-repository PR.
-    # Remove the PR exception after the initial credential check.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && (inputs.verify_cloudflare || inputs.deploy_worker)) ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-      github.head_ref == 'codex/manual-worker-deployment-20261214' && github.base_ref == 'main')
+    if: github.event_name == 'workflow_dispatch' && (inputs.verify_cloudflare || inputs.deploy_worker)
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -43,6 +43,9 @@ def test_deploy_is_manual_and_migrations_are_never_run():
     source = (ROOT / ".github/workflows/deploy-worker.yml").read_text()
     assert "d1 migrations apply" not in source
     assert "default: false" in source
+    preflight = source.split("\n  preflight:\n", 1)[1].split("\n  deploy:\n", 1)[0]
+    assert "github.event_name == 'workflow_dispatch' && (inputs.verify_cloudflare || inputs.deploy_worker)" in preflight
+    assert "github.event_name == 'pull_request'" not in preflight
     deploy = source.split("\n  deploy:\n", 1)[1]
     assert "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_worker && inputs.deployment_confirmation == 'DEPLOY dz-auto-trade-products'" in deploy
     assert "needs: [test-and-deploy, preflight]" in deploy
