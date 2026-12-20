@@ -39,3 +39,7 @@ id = "f3b4234150054881b5d6eb22e9a73fed"
 # supplied in the VEHICLES_D1_DATABASE_ID repository variable. Until then the
 # deployed Worker returns 503 from vehicle endpoints instead of using KV or an
 # unintended account resource.
+
+# CRM_DB is also optional and must be a separate D1 database. Set the
+# CRM_D1_DATABASE_ID repository variable and pre-bind the verified resource;
+# the generated configuration points exclusively to crm-migrations/.
