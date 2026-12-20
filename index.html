@@ -49,6 +49,7 @@
     </script>
     <script src="seo.js"></script>
     <link rel="stylesheet" href="styles.css?v=2026-12-12-1" />
+    <link rel="stylesheet" href="lead-inquiry.css?v=2026-12-20-1" />
   </head>
   <body class="home-page">
     <a class="skip-link" href="#main-content">Preskoči na glavno vsebino</a>
@@ -78,7 +79,7 @@
             <p class="eyebrow">DZ Auto Trade Slovenija</p>
             <h1 id="hero-title">Avto deli, nega in storitve.<span class="hero-tagline">Na enem mestu.</span></h1>
             <p class="hero-copy">Nakupujte izdelke za vozilo, poiščite pravi rezervni del po VIN ali izberite storitev čiščenja in prodaje.</p>
-            <div class="hero-actions"><a href="trgovina.html" class="btn-primary">V spletno trgovino</a><a href="avto-deli-povprasevanje.html" class="btn-secondary">Poiščite del po VIN</a></div>
+            <div class="hero-actions"><a href="trgovina.html" class="btn-primary">V spletno trgovino</a><a href="#hitro-povprasevanje" class="btn-secondary">Poiščite del po VIN</a></div>
             <div class="hero-proof-list" aria-label="Prednosti DZ Auto Trade">
               <span>✓ Osebno svetovanje</span>
               <span>✓ Preverjanje po VIN</span>
@@ -90,13 +91,55 @@
               <div><h2 id="quick-path-title">Kaj potrebujete za svoje vozilo?</h2><p>Izberite možnost in takoj vas usmerimo na pravo stran.</p></div>
             </div>
             <div class="hero-paths">
-              <a href="avto-deli-povprasevanje.html"><span class="hero-path-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M13 5a8 8 0 0 0 8.6 10.6L27 21l-6 6-5.4-5.4A8 8 0 0 1 5 13l4 4 4-4-4-4 4-4Z" /></svg></span><span><strong>Potrebujem rezervni del</strong><small>Novi in rabljeni deli po podatkih vozila ali VIN.</small></span><span class="hero-path-arrow" aria-hidden="true">→</span></a>
+              <a href="#hitro-povprasevanje"><span class="hero-path-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M13 5a8 8 0 0 0 8.6 10.6L27 21l-6 6-5.4-5.4A8 8 0 0 1 5 13l4 4 4-4-4-4 4-4Z" /></svg></span><span><strong>Potrebujem rezervni del</strong><small>Novi in rabljeni deli po podatkih vozila ali VIN.</small></span><span class="hero-path-arrow" aria-hidden="true">→</span></a>
               <a href="trgovina.html"><span class="hero-path-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 11h22v16H5V11Zm6 0V8a5 5 0 0 1 10 0v3M5 17h22" /><path class="icon-accent" d="M16 17v4" /></svg></span><span><strong>V spletno trgovino</strong><small>Avtokozmetika, orodje in izdelki za vozila.</small></span><span class="hero-path-arrow" aria-hidden="true">→</span></a>
               <a href="prodaja-avta.html"><span class="hero-path-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m6 20 2.5-7h15L27 20v5H5v-4l1-1Z" /><path class="icon-accent" d="M10 25v2m12-2v2M9 20h14M11 13l2-4h6l2 4" /></svg></span><span><strong>Želim prodati vozilo</strong><small>Odkup, oddaja oglasa ali posredniška prodaja vozila.</small></span><span class="hero-path-arrow" aria-hidden="true">→</span></a>
               <a href="ciscenje-vozil.html"><span class="hero-path-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 24 17 13l5 5L11 29H6v-5ZM19 6v6M16 9h6M26 12v6M23 15h6" /><path class="icon-accent" d="m15 15 5 5M7 7h5M9.5 4.5v5" /></svg></span><span><strong>Želim očistiti vozilo</strong><small>Notranje, zunanje in globinsko čiščenje ter zaščita laka.</small></span><span class="hero-path-arrow" aria-hidden="true">→</span></a>
             </div>
             <div class="showcase-help"><span>Niste prepričani, katera možnost je prava?</span><a href="kontakt.html">Pomagajte mi izbrati →</a></div>
           </aside>
+        </div>
+      </section>
+
+      <section class="section compact-home-section lead-inquiry-section" id="hitro-povprasevanje" aria-labelledby="quick-parts-title">
+        <div class="container lead-inquiry-panel">
+          <div class="lead-inquiry-copy">
+            <p class="eyebrow">Rezervni deli po naročilu</p>
+            <h2 id="quick-parts-title">Ne najdete pravega dela?</h2>
+            <p>Pošljite VIN ali podatke vozila in opis iskanega dela. Preverimo ustreznost, dobavljivost in ceno ter vam odgovorimo po e-pošti.</p>
+            <ul class="lead-benefits">
+              <li>Možnost novega ali rabljenega dela</li>
+              <li>Ponudba brez obveznosti do potrditve</li>
+            </ul>
+            <a class="text-link lead-detail-link" href="avto-deli-povprasevanje.html#povprasevanje">Imate več podatkov? Odprite podrobni obrazec →</a>
+          </div>
+          <form class="contact-form lead-form quick-parts-form" action="https://formspree.io/f/xojglvjj" method="POST" data-formspree-form="parts" data-quick-parts-form aria-labelledby="quick-parts-title">
+            <p class="form-note" data-formspree-status role="status" aria-live="polite" tabindex="-1" hidden></p>
+            <div class="lead-fields">
+              <label for="quick-vin"><span>VIN številka <span class="optional">(če jo poznate)</span></span>
+                <input id="quick-vin" name="VIN" type="text" minlength="17" maxlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="quick-vehicle-help" title="VIN mora imeti 17 znakov brez črk I, O in Q." placeholder="17-mestna VIN številka" />
+              </label>
+              <label for="quick-vehicle"><span>Podatki vozila <span class="optional" data-quick-vehicle-label>(če nimate VIN)</span></span>
+                <input id="quick-vehicle" name="Podatki vozila" type="text" required maxlength="200" aria-describedby="quick-vehicle-help" placeholder="npr. VW Golf, 2018, 1.6 TDI" />
+              </label>
+              <p class="form-helper lead-span" id="quick-vehicle-help">Vnesite VIN ali znamko, model, letnik in po možnosti motor. VIN ne sme vsebovati črk I, O in Q.</p>
+              <label for="quick-part" class="lead-span">Kateri del potrebujete?
+                <input id="quick-part" name="Iskani del" type="text" required maxlength="300" placeholder="npr. levi sprednji žaromet, OE številka" />
+              </label>
+              <label for="quick-name">Ime in priimek
+                <input id="quick-name" name="Ime" type="text" autocomplete="name" required maxlength="120" />
+              </label>
+              <label for="quick-email">E-pošta
+                <input id="quick-email" name="Email" type="email" autocomplete="email" required maxlength="254" />
+              </label>
+            </div>
+            <label class="form-consent"><input type="checkbox" name="Soglasje" value="Da" required /> <span>Strinjam se z uporabo podatkov za pripravo ponudbe in odgovor na povpraševanje. <a href="politika-zasebnosti.html">Politika zasebnosti</a>.</span></label>
+            <input type="hidden" name="Vrsta povpraševanja" value="Dobava rezervnega dela" />
+            <input type="hidden" name="Vrsta dela" value="Potrebujem priporočilo" />
+            <input type="hidden" name="Vir" value="Domača stran – hitro povpraševanje" />
+            <input type="hidden" name="_subject" value="Povpraševanje – dobava rezervnega dela" />
+            <button type="submit" class="btn-primary">Pošlji povpraševanje</button>
+          </form>
         </div>
       </section>
 
@@ -151,6 +194,17 @@
             </div>
           </div>
           <div class="featured-row" data-featured-products aria-label="Izpostavljeni izdelki" aria-live="polite"><p class="featured-loading">Pripravljamo izbor izdelkov …</p></div>
+        </div>
+      </section>
+
+      <section class="section compact-home-section" aria-labelledby="home-business-title">
+        <div class="container lead-business-banner">
+          <div>
+            <p class="eyebrow">Za podjetja</p>
+            <h2 id="home-business-title">DZ Auto Trade Business</h2>
+            <p>Ste avtomehanik, servis, trgovec z vozili ali detailing studio? Pošljite seznam izdelkov ali opis potreb in preverili bomo možnosti dobave za vaše podjetje.</p>
+          </div>
+          <a class="btn-secondary" href="poslovne-stranke.html">Ponudba za poslovne stranke →</a>
         </div>
       </section>
 
@@ -266,6 +320,9 @@
       </div>
       <div class="container footer-bottom"><span>© 2026 DZ Auto Trade / DAYZZZZ S.P. Vse pravice pridržane.</span><a href="#main-content">Na vrh ↑</a></div>
     </footer>
+    <script src="quick-parts.js?v=2026-12-20-1"></script>
+    <script src="formspree-config.js"></script>
+    <script src="formspree.js"></script>
     <script src="products.js?v=2026-12-12-1"></script>
     <script src="checkout.js?v=2026-09-10-1"></script>
     <script src="scripts.js?v=2026-12-12-1"></script>
