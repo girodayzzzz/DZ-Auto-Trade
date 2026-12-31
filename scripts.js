@@ -116,13 +116,6 @@ const ANALYTICS_STORAGE_KEY = 'dzAutoTradeEvents';
 const FREE_SHIPPING_THRESHOLD_CENTS = 6000;
 const STANDARD_SHIPPING_CENTS = 590;
 const MAX_CART_QUANTITY = 10;
-const getStockStatus = (product = {}) => {
-  if (product.stockStatus === 'out_of_stock') return 'out_of_stock';
-  const availability = String(product.availability || '').toLowerCase();
-  if (availability.includes('ni na zalogi') || availability.includes('ni dobavljivo')) return 'out_of_stock';
-  return 'supplier';
-};
-const isCheckoutReady = (product = {}) => Number(product.checkoutAmount || 0) >= 50 && getStockStatus(product) !== 'out_of_stock';
 const PRODUCT_PLACEHOLDER_IMAGE = 'assets/dzautotrade-placeholder.png';
 const PRODUCT_PLACEHOLDER_ALT = 'Slika izdelka trenutno ni na voljo – DZ Auto Trade';
 const LOCAL_IMAGE_PATH_PATTERN = /^(?:\.{1,2}\/|\/|images\/|assets\/)/i;
@@ -138,25 +131,49 @@ const bundledProductImagesBySku = new Map(
 let currentProducts = bundledProducts;
 let storefrontProducts = bundledProducts;
 
-// Historical KV aliases confirmed in the public catalog on 14 Dec 2026.
-// Hide only redundant listing cards, never delete rows or rewrite cart SKUs.
+const getStockStatus = (product = {}) => {
+  if (product.stockStatus === 'out_of_stock') return 'out_of_stock';
+  const availability = String(product.availability || '').toLowerCase();
+  if (availability.includes('ni na zalogi') || availability.includes('ni dobavljivo')) return 'out_of_stock';
+  return 'supplier';
+};
+const isCheckoutReady = (product = {}) => product.checkoutEnabled !== false
+  && Number(product.checkoutAmount || 0) >= 50 && getStockStatus(product) !== 'out_of_stock';
+// Only the documented Gyeon spelling pair is equivalent. Never fuzzy-match SKUs.
+const GYEON_IRON = {
+  legacy: '2026-04', canonical: 'DZ-CP04',
+  name: 'Gyeon Q2M Iron Redefined 500ml', catalogName: 'Gyeon Q2M Iron Redifined 500ml',
+};
 const LEGACY_STOREFRONT_ALIASES = new Map([
   ['2026-01', 'DZ-CP01'],
   ['2026-02', 'DZ-CP02'],
   ['2026-03', 'DZ-CP03'],
+  [GYEON_IRON.legacy, GYEON_IRON.canonical],
   ['2026-05', 'DZ-CP05'],
 ]);
-const selectStorefrontProducts = (products) => {
+const getEquivalentAliases = (products) => {
   const bySku = new Map(products.map((p) => [String(p.sku).trim().toUpperCase(), p]));
-  return products.filter((legacy) => {
+  const aliases = new Map();
+  for (const legacy of products) {
     const canonicalSku = LEGACY_STOREFRONT_ALIASES.get(String(legacy.sku).trim().toUpperCase());
     const canonical = bySku.get(canonicalSku);
-    if (!canonical || canonical.checkoutEnabled !== true || canonical.cartEnabled !== true) return true;
+    if (canonical?.checkoutEnabled !== true || canonical.cartEnabled !== true || !isCheckoutReady(canonical)) continue;
     // Keep both listings if identity, price, shipping or stock no longer agree.
-    const sameFields = ['name', 'brand', 'category', 'partNumber', 'price', 'regularPrice', 'checkoutAmount', 'shippingAmount', 'stockStatus'];
-    return !sameFields.every((key) => String(legacy[key] ?? '') === String(canonical[key] ?? ''));
-  });
+    const sameName = legacy.name === canonical.name || (
+      legacy.sku === GYEON_IRON.legacy && canonical.sku === GYEON_IRON.canonical
+      && legacy.name === GYEON_IRON.name && canonical.name === GYEON_IRON.catalogName
+    );
+    const sameFields = ['brand', 'category', 'partNumber', 'price', 'regularPrice', 'checkoutAmount', 'shippingAmount', 'stockStatus'];
+    if (sameName && sameFields.every((key) => String(legacy[key] ?? '') === String(canonical[key] ?? ''))) {
+      aliases.set(legacy.sku, canonical.sku);
+    }
+  }
+  return aliases;
 };
+const selectStorefrontProducts = (products, aliases = getEquivalentAliases(products)) =>
+  products.filter((product) => !aliases.has(product.sku));
+let activeGyeonSku = null;
+const resolveStorefrontSku = (sku) => sku === GYEON_IRON.legacy && activeGyeonSku ? activeGyeonSku : sku;
 let currentCategories = [
   { id: 'vse-za-servis-vozila', label: 'Vse za servis vozila' },
   { id: 'cistila', label: 'Čistila' },
@@ -330,8 +347,10 @@ const productImageMarkup = (product, lazy = true, imageOverride = '') => {
   return `<img src="${escapeHtml(getItemImage(image))}" alt="${escapeHtml(getItemImageAlt(product, isPlaceholder))}"${lazy ? ' loading="lazy"' : ''} data-product-fallback="${escapeHtml(fallback)}" data-product-image-candidates="${escapeHtml(JSON.stringify(candidates))}"${isPlaceholder ? ' data-product-placeholder="true"' : ''} />`;
 };
 
+const isGyeonIron = (product) => product.sku === GYEON_IRON.canonical
+  && [GYEON_IRON.catalogName, GYEON_IRON.name].includes(product.name);
 const normalizeProduct = (product) => ({
-  name: product.name ?? '',
+  name: isGyeonIron(product) ? GYEON_IRON.name : product.name ?? '',
   category: product.category ?? 'avto-deli',
   categoryLabel: product.categoryLabel ?? 'Avto deli',
   description: product.description ?? '',
@@ -350,11 +369,11 @@ const normalizeProduct = (product) => ({
   shippingAmount: product.shippingAmount === '' || product.shippingAmount == null
     ? null
     : Math.max(0, Math.round(Number(product.shippingAmount) || 0)),
-  checkoutEnabled: Number(product.checkoutAmount || 0) >= 50 && getStockStatus(product) !== 'out_of_stock',
+  checkoutEnabled: isCheckoutReady(product),
   checkoutAmount: Number(product.checkoutAmount || 0),
-  cartEnabled: Number(product.checkoutAmount || 0) >= 50 && getStockStatus(product) !== 'out_of_stock',
+  cartEnabled: isCheckoutReady(product),
   featured: Boolean(product.featured),
-  searchTerms: product.searchTerms ?? '',
+  searchTerms: isGyeonIron(product) ? `${product.searchTerms ?? ''} ${GYEON_IRON.catalogName}` : product.searchTerms ?? '',
   images: resolveProductImages(product),
   image: resolveProductImage(product),
   imageAlt: product.imageAlt ?? '',
@@ -438,9 +457,13 @@ const loadProducts = async () => {
     ? { ...product, stockStatus: 'out_of_stock', availability: 'Ni na zalogi',
         delivery: 'Dobavni rok trenutno ni znan', checkoutEnabled: false, cartEnabled: false }
     : product);
-  const visibleSkus = new Set(selectStorefrontProducts(products).map((product) => product.sku));
+  const aliases = getEquivalentAliases(products);
+  const visibleSkus = new Set(selectStorefrontProducts(products, aliases).map((product) => product.sku));
   buildCanonicalBrandNames(products);
   currentProducts = products.map(normalizeProduct).filter((product) => product.sku && product.name);
+  // Only resolve the disabled Gyeon SKU, and only while its equivalent is purchasable.
+  const legacyGyeon = products.find((product) => product.sku === GYEON_IRON.legacy);
+  activeGyeonSku = legacyGyeon?.checkoutEnabled === false ? aliases.get(GYEON_IRON.legacy) : null;
   if (!currentProducts.length && bundledProducts.length) {
     console.error('Prejeti katalog nima veljavnih izdelkov; uporabljen bo lokalni katalog.');
     buildCanonicalBrandNames(bundledProducts);
@@ -488,7 +511,10 @@ const renderAdvancedFilters = () => {
   }).join('');
 };
 
-const productSlug = (product = {}) => String(product.name || product.sku || 'izdelek')
+// Keep the published URL stable when correcting the display name.
+const productSlug = (product = {}) => String(
+  isGyeonIron(product) ? GYEON_IRON.catalogName : product.name || product.sku || 'izdelek'
+)
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
   .toLowerCase()
@@ -499,26 +525,50 @@ const createProductUrl = (product) => bundledSlugs.get(product.sku) === productS
   ? `/izdelki/izdelek-${productSlug(product)}.html`
   : `/product.html?sku=${encodeURIComponent(product.sku)}`;
 
-const createInquiryUrl = (product) => {
-  const params = new URLSearchParams({
-    izdelek: product.name,
-    kategorija: product.categoryLabel,
-    sku: product.sku,
-  });
+const createProductInquiry = (product) => {
+  const params = new URLSearchParams({ izdelek: product.name, sku: product.sku });
+  if (['novi-avto-deli', 'rabljeni-avto-deli', 'avto-deli'].includes(product.category)) {
+    return {
+      url: `avto-deli-povprasevanje.html?${params}#povprasevanje`,
+      title: 'Niste prepričani glede ustreznosti?',
+      description: 'Pošljite VIN in pred naročilom brezplačno preverimo pravi del.',
+      label: 'Preveri po VIN →',
+    };
+  }
+  const topic = ['cistila', 'poliranje-in-zascita', 'tehnicni-spreji'].includes(product.category)
+    ? 'Čistila in nega' : product.category === 'orodja' ? 'Orodja' : 'Splošno vprašanje';
+  params.set('kategorija', topic);
+  return {
+    url: `kontakt.html?${params}`,
+    title: 'Imate vprašanje o izdelku?',
+    description: 'Pomagamo vam pri izbiri in uporabi izdelka.',
+    label: 'Vprašaj za nasvet →',
+  };
+};
 
-  return `kontakt.html?${params.toString()}`;
+const prefillPartInquiry = (field, name, sku) => {
+  if (!field || field.value || !name?.trim()) return;
+  const code = sku && /^[a-z0-9._-]{1,80}$/i.test(sku) ? ` (šifra: ${sku})` : '';
+  field.value = name.trim().slice(0, 300) + code;
 };
 
 const normalizeCart = (cart = []) => {
   let changed = false;
   const next = [];
   cart.forEach((item) => {
-    const sku = String(item?.sku || '').trim();
+    const savedSku = String(item?.sku || '').trim();
+    const sku = resolveStorefrontSku(savedSku);
     const product = getCartProduct(sku);
     const quantity = Number(item?.quantity);
     if (!sku || !product || !isCheckoutReady(product) || !Number.isInteger(quantity) || quantity < 1) { changed = true; return; }
     const safeQuantity = Math.min(quantity, MAX_CART_QUANTITY);
-    if (safeQuantity !== quantity) changed = true;
+    if (safeQuantity !== quantity || savedSku !== sku) changed = true;
+    const existing = next.find((line) => line.sku === sku);
+    if (existing) {
+      existing.quantity = Math.min(MAX_CART_QUANTITY, existing.quantity + safeQuantity);
+      changed = true;
+      return;
+    }
     next.push({ sku, quantity: safeQuantity, name: product.name, price: product.price });
   });
   return { cart: next, changed };
@@ -876,7 +926,7 @@ const renderRelatedProduct = (product) => `
 
 const renderProductDetail = () => {
   if (!productDetail) return;
-  const sku = productDetail.dataset.productSku || new URLSearchParams(window.location.search).get('sku');
+  const sku = resolveStorefrontSku(productDetail.dataset.productSku || new URLSearchParams(window.location.search).get('sku'));
   const product = currentProducts.find((item) => item.sku === sku);
   if (!product) {
     productDetail.innerHTML = '<div class="container empty-state"><h1>Izdelek ni najden</h1><p>Izdelek morda ni več v ponudbi ali pa povezava ni pravilna.</p><a class="btn-secondary" href="trgovina.html">Nazaj v trgovino</a></div>';
@@ -947,7 +997,7 @@ const renderProductDetail = () => {
   const productDescription = parseProductDescription(product.description);
   const descriptionMarkup = renderProductDescription(productDescription);
   const relatedProducts = getRelatedProducts(product);
-  const fitmentLink = createInquiryUrl(product);
+  const inquiry = createProductInquiry(product);
   productDetail.innerHTML = `<div class="container product-detail-layout">
     <div class="product-detail-media">
       <a class="product-breadcrumb" href="trgovina.html#${escapeHtml(product.category)}">← Nazaj v ${escapeHtml(product.categoryLabel)}</a>
@@ -984,7 +1034,7 @@ const renderProductDetail = () => {
       </div>
       ${product.orderNote ? `<p class="form-note">${escapeHtml(product.orderNote)}</p>` : ''}
       <div class="product-actions product-detail-actions">${cartButton || `<button class="shop-btn" type="button" disabled>Trenutno ni za košarico</button>`}${checkoutButton}</div>
-      ${product.partNumber || product.compatibility ? `<a class="product-fitment-cta" href="${fitmentLink}"><span><strong>Niste prepričani glede ustreznosti?</strong><small>Pošljite VIN in pred naročilom brezplačno preverimo pravi del.</small></span><b>Preveri po VIN →</b></a>` : ''}
+      <a class="product-fitment-cta" href="${escapeHtml(inquiry.url)}"><span><strong>${inquiry.title}</strong><small>${inquiry.description}</small></span><b>${inquiry.label}</b></a>
       <p class="form-note product-checkout-status" data-checkout-status aria-live="polite"></p>
       ${descriptionMarkup}
     </article>
@@ -1332,13 +1382,14 @@ const selectedProductCard = document.querySelector('[data-selected-product]');
 const productFromQuery = new URLSearchParams(window.location.search).get('izdelek');
 const categoryFromQuery = new URLSearchParams(window.location.search).get('kategorija');
 const skuFromQuery = new URLSearchParams(window.location.search).get('sku');
+prefillPartInquiry(document.querySelector('#povprasevanje form[data-formspree-form="parts"] #part'), productFromQuery, skuFromQuery);
 
 if (messageField && productFromQuery) {
   const totalFromQuery = new URLSearchParams(window.location.search).get('skupaj');
   messageField.value = `Pozdravljeni, zanima me izdelek: ${productFromQuery}${skuFromQuery ? ` (${skuFromQuery})` : ''}${totalFromQuery ? `. Ocenjen znesek: ${totalFromQuery}` : ''}. Prosim za več informacij.`;
 }
 
-if (topicField && categoryFromQuery) {
+if (topicField && categoryFromQuery && Array.from(topicField.options).some((option) => option.value === categoryFromQuery)) {
   topicField.value = categoryFromQuery;
 }
 
