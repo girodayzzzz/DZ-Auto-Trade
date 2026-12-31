@@ -4578,6 +4578,104 @@ const handleVehicleAdmin = async (request, env, url) => {
   return json({ ok: true, id: vehicleId });
 };
 
+// Private spare-parts CRM. No checkout, public intake or catalogue side effects.
+const CRM_STATUSES = ['new', 'sourcing', 'quoted', 'confirmed', 'ordered', 'completed', 'lost'];
+const CRM_TEXT_FIELDS = { customer: 200, email: 254, phone: 80, vehicle: 200, vin: 40, part: 2000, supplier: 200, source: 200, notes: 4000 };
+const crmJson = (data, status = 200) => Response.json(data, {
+  status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
+});
+const crmNormalize = (body) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Neveljavni podatki.');
+  const result = {};
+  for (const [field, max] of Object.entries(CRM_TEXT_FIELDS)) {
+    if (typeof body[field] !== 'string' || body[field].length > max) throw new Error('Preverite dolžino vnosnih polj.');
+    result[field] = body[field].trim();
+  }
+  if (!result.customer || !result.part) throw new Error('Vnesite stranko in iskani del.');
+  if (result.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.email)) throw new Error('Preverite e-poštni naslov.');
+  if (!CRM_STATUSES.includes(body.status)) throw new Error('Neveljaven status.');
+  result.status = body.status;
+  for (const field of ['purchase_cents', 'other_cents', 'sale_cents']) {
+    const value = body[field];
+    if (value === null && field !== 'other_cents') result[field] = null;
+    else if (!Number.isSafeInteger(value) || value < 0 || value > 1000000000) throw new Error('Preverite zneske (EUR).');
+    else result[field] = value;
+  }
+  if (result.status === 'completed' && (result.purchase_cents === null || result.sale_cents === null)) throw new Error('Za zaključek vnesite dejanski nabavni in prodajni znesek.');
+  return result;
+};
+const crmView = (row) => ({
+  ...row,
+  history: JSON.parse(row.history || '[]'),
+  profit_cents: row.sale_cents == null || row.purchase_cents == null ? null : row.sale_cents - row.purchase_cents - row.other_cents,
+});
+const crmMonth = (date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Ljubljana', year: 'numeric', month: '2-digit' }).format(date);
+const handlePartsCrm = async (request, env, url) => {
+  const origin = request.headers.get('Origin');
+  if (origin && !ALLOWED_CHECKOUT_ORIGINS.has(origin)) return crmJson({ error: 'Ta izvor ni dovoljen.' }, 403);
+  if (!env.CRM_DB) return crmJson({ error: 'CRM še ni konfiguriran. Povežite CRM_DB in izvedite CRM migracijo.' }, 503);
+  const db = env.CRM_DB;
+  const collection = '/api/admin/crm/cases';
+  const id = url.pathname.match(/^\/api\/admin\/crm\/cases\/([a-f0-9-]{36})$/)?.[1];
+  try {
+    if (request.method === 'POST' && url.pathname === '/api/admin/crm/search') {
+      if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return crmJson({ error: 'Zahtevan je JSON.' }, 415);
+      const query = await request.json().catch(() => null);
+      if (!query || typeof query.q !== 'string' || query.q.length > 200) return crmJson({ error: 'Neveljaven filter.' }, 400);
+      const status = query.status || 'all';
+      const search = query.q.trim();
+      const offset = query.offset ?? 0;
+      if ((status !== 'all' && !CRM_STATUSES.includes(status)) || !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) return crmJson({ error: 'Neveljaven filter.' }, 400);
+      // Case and contact search is parameterized; instr avoids wildcard surprises.
+      const filter = "WHERE (?='all' OR status=?) AND (?='' OR instr(lower(customer||' '||email||' '||phone||' '||vehicle||' '||vin||' '||part||' '||supplier), lower(?))>0)";
+      const month = crmMonth(new Date());
+      const [list, count, summary] = await db.batch([
+        db.prepare(`SELECT * FROM parts_cases ${filter} ORDER BY updated_at DESC,id LIMIT 50 OFFSET ?`).bind(status, status, search, search, offset),
+        db.prepare(`SELECT COUNT(*) AS total FROM parts_cases ${filter}`).bind(status, status, search, search),
+        db.prepare(`SELECT
+          COUNT(CASE WHEN status NOT IN ('completed','lost') THEN 1 END) AS open,
+          COUNT(CASE WHEN status='quoted' THEN 1 END) AS quoted,
+          COUNT(CASE WHEN status='completed' AND substr(completed_at,1,7)=? THEN 1 END) AS completed,
+          COALESCE(SUM(CASE WHEN status='completed' AND substr(completed_at,1,7)=? THEN sale_cents ELSE 0 END),0) AS revenue_cents,
+          COALESCE(SUM(CASE WHEN status='completed' AND substr(completed_at,1,7)=? THEN sale_cents-purchase_cents-other_cents ELSE 0 END),0) AS profit_cents FROM parts_cases`).bind(month, month, month),
+      ]);
+      return crmJson({ cases: list.results.map(crmView), total: count.results[0].total, summary: { ...summary.results[0], month } });
+    }
+    if (request.method !== 'POST' || (url.pathname !== collection && !id)) return crmJson({ error: 'Pot ni na voljo.' }, 404);
+    if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return crmJson({ error: 'Zahtevan je JSON.' }, 415);
+    const raw = await request.text();
+    if (raw.length > 20000) return crmJson({ error: 'Vnos je predolg.' }, 413);
+    let body, value;
+    try { body = JSON.parse(raw); value = crmNormalize(body); }
+    catch (error) { return crmJson({ error: error instanceof SyntaxError ? 'Neveljaven JSON.' : error.message }, 400); }
+    const now = new Date();
+    const timestamp = now.toISOString();
+    const previous = id ? await db.prepare('SELECT * FROM parts_cases WHERE id=?').bind(id).first() : null;
+    if (id && !previous) return crmJson({ error: 'Primer ne obstaja.' }, 404);
+    if (previous && body.version !== previous.version) return crmJson({ error: 'Primer je bil medtem spremenjen. Osvežite seznam in ponovno odprite primer.' }, 409);
+    const history = previous ? JSON.parse(previous.history) : [];
+    if (!previous || previous.status !== value.status) history.push({ status: value.status, at: timestamp });
+    if (history.length > 1000) return crmJson({ error: 'Dosežena je omejitev zgodovine statusov.' }, 400);
+    // Store the local completion date for Slovenian monthly reporting.
+    const completedAt = value.status === 'completed' ? previous?.completed_at || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Ljubljana', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now) : null;
+    const caseId = id || crypto.randomUUID();
+    const columns = [...Object.keys(CRM_TEXT_FIELDS), 'status', 'purchase_cents', 'other_cents', 'sale_cents'];
+    const values = columns.map((field) => value[field]);
+    if (previous) {
+      const updated = await db.prepare(`UPDATE parts_cases SET ${columns.map((c) => c+'=?').join(',')},updated_at=?,completed_at=?,history=?,version=version+1 WHERE id=? AND version=?`)
+        .bind(...values, timestamp, completedAt, JSON.stringify(history), caseId, body.version).run();
+      if (updated.meta.changes !== 1) return crmJson({ error: 'Primer je bil medtem spremenjen. Osvežite seznam.' }, 409);
+    } else {
+      await db.prepare(`INSERT INTO parts_cases (id,${columns.join(',')},created_at,updated_at,completed_at,history) VALUES (${Array(columns.length+5).fill('?').join(',')})`)
+        .bind(caseId, ...values, timestamp, timestamp, completedAt, JSON.stringify(history)).run();
+    }
+    return crmJson({ id: caseId }, previous ? 200 : 201);
+  } catch {
+    // No personal information, SQL details or payloads are logged or returned.
+    return crmJson({ error: 'CRM ni dosegljiv. Preverite povezavo in izvedeno CRM migracijo.' }, 503);
+  }
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -4676,6 +4774,7 @@ export default {
     if (url.pathname.startsWith('/api/admin/')) {
       const auth = await teamAuth(request, env);
       if (!auth || auth.role !== 'admin') return json({ error: 'Admin access required.' }, { status: auth ? 403 : 401 });
+      if (url.pathname.startsWith('/api/admin/crm/')) return handlePartsCrm(request, env, url);
     }
 
     if (request.method === 'GET' && url.pathname === '/api/admin/products') {

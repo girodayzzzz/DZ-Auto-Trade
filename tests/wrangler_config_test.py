@@ -61,3 +61,25 @@ def test_pages_checkout_fallback_reuses_existing_worker_route() -> None:
     assert "import worker from '../cloudflare-worker.js'" in source
     assert "url.pathname = '/api/checkout'" in source
     assert "worker.fetch(new Request(url, request), env)" in source
+
+
+def test_crm_config_is_optional_and_separate(tmp_path):
+    import subprocess
+    import sys
+    generator = ROOT / "tools/configure_vehicle_bindings.py"
+    crm_id = "12345678-1234-1234-1234-123456789abc"
+    vehicle_id = "87654321-4321-4321-4321-cba987654321"
+    output = tmp_path / "generated.toml"
+    def generate(*args):
+        return subprocess.run([sys.executable, str(generator), "--source", str(ROOT / "wrangler.toml"), "--output", str(output), *args], capture_output=True)
+    assert generate().returncode == 0
+    assert "d1_databases" not in tomllib.loads(output.read_text())
+    assert generate("--crm-id", crm_id).returncode == 0
+    config = tomllib.loads(output.read_text())
+    assert config["d1_databases"] == [{"binding":"CRM_DB", "database_name":"dz-auto-trade-crm", "database_id":crm_id, "migrations_dir":"crm-migrations"}]
+    assert config["keep_vars"] is True
+    assert generate("--crm-id", crm_id, "--d1-id", vehicle_id).returncode == 0
+    config = tomllib.loads(output.read_text())
+    assert {db["binding"]:db["migrations_dir"] for db in config["d1_databases"]} == {"CRM_DB":"crm-migrations","VEHICLES_DB":"migrations"}
+    assert generate("--crm-id", vehicle_id, "--d1-id", vehicle_id).returncode != 0
+    assert generate("--crm-id", "invalid").returncode != 0

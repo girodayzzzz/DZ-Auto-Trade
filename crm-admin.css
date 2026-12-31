@@ -1,0 +1,33 @@
+.admin-body .admin-dashboard { grid-template-areas:'side main' 'side catalog' 'side crm' 'side orders'; }
+.crm-panel { grid-area:crm; min-width:0; padding:24px; scroll-margin-top:100px; }
+.crm-panel [hidden] { display:none !important; }
+.crm-panel h2,.crm-panel h3 { margin:0; }
+.crm-panel p { margin:5px 0; }
+.crm-heading,.crm-actions,.crm-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.crm-panel .crm-heading p,.crm-panel small { color:var(--muted,#a1a1aa); }
+.crm-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; margin:20px 0 12px; }
+.crm-stats > div,.crm-profit { border:1px solid rgba(148,163,184,.25); border-radius:12px; padding:13px; display:grid; gap:5px; }
+.crm-stats strong { font-size:clamp(1.05rem,2vw,1.5rem); overflow-wrap:anywhere; }
+.crm-stats span,.crm-profit span,.crm-panel label { font-size:.85rem; font-weight:600; }
+.crm-filters { display:grid; grid-template-columns:2fr 1fr auto; align-items:end; gap:10px; margin:16px 0; }
+.crm-panel label { display:grid; gap:6px; min-width:0; }
+.crm-panel input,.crm-panel select,.crm-panel textarea { width:100%; min-width:0; padding:10px; border:1px solid rgba(148,163,184,.4); border-radius:8px; background:#fff; color:#111827; font:inherit; }
+.crm-editor { padding:18px; border:1px solid rgba(148,163,184,.35); border-radius:14px; margin:14px 0; }
+.crm-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.crm-full { grid-column:1/-1; }
+.crm-list { display:grid; gap:8px; }
+.crm-case { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto; align-items:center; gap:12px; border:1px solid rgba(148,163,184,.25); padding:12px; border-radius:10px; }
+.crm-case > div { min-width:0; display:grid; gap:4px; overflow-wrap:anywhere; }
+.crm-case strong { font-size:.96rem; }
+.crm-badge { border:1px solid rgba(148,163,184,.35); border-radius:20px; padding:3px 9px; width:fit-content; font-size:.77rem; }
+.crm-status { min-height:1.4em; font-size:.9rem; }
+.crm-pagination { margin-top:14px; }
+.crm-panel button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:900px){.admin-body .admin-dashboard{grid-template-areas:'side' 'main' 'catalog' 'crm' 'orders';}}
+@media(max-width:580px){.crm-panel{padding:15px}.crm-filters,.crm-fields,.crm-case{grid-template-columns:1fr}.crm-filters button,.crm-case button{width:100%}.crm-editor{padding:12px}}
+/* The storefront card hover effects are not appropriate for interactive admin forms. */
+.admin-body .crm-panel::before,.admin-body .crm-panel::after { display:none; }
+.admin-body .crm-panel:hover,.admin-body .crm-panel:focus-within { transform:none; }
+.crm-panel .crm-heading > div { min-width:0; }
+.crm-panel .crm-stats > div { min-width:0; }
+@media(max-width:900px){.admin-body .admin-dashboard{grid-template-columns:minmax(0,1fr);}}
