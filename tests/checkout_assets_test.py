@@ -2,14 +2,17 @@ from pathlib import Path
 import re
 
 EXPECTED_CHECKOUT_VERSION = "2026-09-10-1"
-EXPECTED_SCRIPTS_VERSION = "2026-12-12-1"
+EXPECTED_SCRIPTS_VERSION = "2026-12-31-1"
 
-html_files = list(Path(__file__).resolve().parents[1].glob("*.html"))
+root = Path(__file__).resolve().parents[1]
+html_files = list(root.glob("*.html"))
 checkout_refs = []
 scripts_refs = []
 for path in html_files:
     source = path.read_text()
     checkout_refs.extend((path.name, version) for version in re.findall(r'checkout\.js\?v=([^"\']+)', source))
+for path in [*html_files, *root.glob("izdelki/*.html")]:
+    source = path.read_text()
     scripts_refs.extend((path.name, version) for version in re.findall(r'scripts\.js\?v=([^"\']+)', source))
 
 assert checkout_refs, "No versioned checkout.js references found"

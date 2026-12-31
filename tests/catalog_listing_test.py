@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_legacy_aliases_keep_cart_records_and_hide_only_equivalent_listing():
     source = (ROOT / "scripts.js").read_text()
-    start = source.index("const LEGACY_STOREFRONT_ALIASES")
+    start = source.index("const getStockStatus =")
     end = source.index("let currentCategories", start)
     code = source[start:end] + """
 const assert = require('node:assert/strict');
