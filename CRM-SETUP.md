@@ -68,8 +68,14 @@ pa delujejo kot doslej. Merge ne izvaja D1 migracij ali Worker deploymenta.
 
 ## Uporaba
 
-- Povpraševanja iz obstoječega obrazca Formspree ali e-pošte prenesite ročno.
-  Samodejni uvoz in pošiljanje e-pošte nista del te različice.
+- V **Novo povpraševanje → Prilepi povpraševanje iz Formspreeja** prilepite
+  besedilo enega hitrega ali podrobnega povpraševanja za rezervne dele.
+  Potrebni sta oznaki `Ime` in `Iskani del`. Izberite **Izpolni polja**.
+  Obdelava je lokalna, brez dostopa do e-pošte. Izvirno besedilo se ne
+  pošlje v CRM. Pred klikom **Shrani primer** preverite podatke, zlasti VIN.
+  Vrsta in kategorija dela, kataloška številka ter sporočilo so v internih
+  opombah. Uvoz ne prepiše vnesenih podatkov. Ročni vnos ostaja na voljo.
+  Za ta dodatek ni potrebna nova migracija ali objava Workerja.
 - Vnesite stranko, vozilo, dele, dobavitelja, nabavni znesek in druge
   neposredne stroške ter prodajno ceno. Vsi zneski so skupni in brez DDV.
 - CRM izračuna bruto zaslužek (prodaja minus nabava minus drugi neposredni
