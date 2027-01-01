@@ -5,12 +5,62 @@
   const statuses = { new:'Novo', sourcing:'Iskanje pri dobaviteljih', quoted:'Ponudba poslana', confirmed:'Potrjeno', ordered:'Naročeno', completed:'Zaključeno', lost:'Nerealizirano' };
   const form = $('[data-crm-form]'), filters = $('[data-crm-filters]');
   const fields = ['customer','email','phone','vehicle','vin','part','supplier','source','notes','status','purchase_cents','other_cents','sale_cents'];
+  const importer = $('[data-crm-import]'), paste = $('[data-crm-paste]'), importMessage = $('[data-crm-import-message]');
+  const importFields = ['customer','email','phone','vehicle','vin','part','source','notes'];
+  const labels = new Map([
+    ['ime','customer'], ['ime in priimek','customer'], ['email','email'], ['e-mail','email'], ['e-pošta','email'],
+    ['telefon','phone'], ['podatki vozila','vehicle'], ['znamka','make'], ['model','model'], ['letnik','year'],
+    ['motor','engine'], ['vin','vin'], ['iskani del','part'], ['vrsta dela','condition'], ['kategorija dela','category'],
+    ['kataloška številka','number'], ['sporočilo','message'], ['soglasje','consent'], ['vir','origin'],
+    ['vrsta povpraševanja','type'], ['_subject','subject']
+  ]);
+  function parsePartsInquiry(text) {
+    const values = {};
+    let active;
+    for (const raw of text.split(/\r\n?|\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (/^(?:submitted\b|\[?mark as spam\b)/i.test(line)) break;
+      if (/^(?:\*\*)?new form submission\b/i.test(line) && (values.customer || values.part)) {
+        throw new Error('Prilepite samo eno povpraševanje.');
+      }
+      const [label, ...rest] = line.split(':');
+      const key = labels.get(label.replace(/\*\*/g,'').trim().toLowerCase());
+      if (key) {
+        if (key in values) throw new Error('Najdenih je več enakih oznak. Prilepite samo eno povpraševanje.');
+        active = key;
+        values[key] = rest.join(':').replace(/^\*\*/,'').trim();
+      } else if (active && (!values[active] || active === 'message')) {
+        values[active] = [values[active], line].filter(Boolean).join('\n');
+      }
+    }
+    if (!values.customer || !values.part || (values.type && values.type.toLowerCase() !== 'dobava rezervnega dela')) {
+      throw new Error('Prilepite povpraševanje za rezervne dele z oznakama Ime in Iskani del.');
+    }
+    const contact = (value = '') => value.replace(/^\[([^\]]+)\]\((?:mailto|tel):[^)]*\)$/i,'$1');
+    const email = contact(values.email);
+    const vin = (values.vin || '').replace(/[\s-]/g,'').toUpperCase();
+    const data = {
+      customer:values.customer, part:values.part, source:'Formspree', phone:contact(values.phone),
+      email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '',
+      vin:/^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : '',
+      vehicle:values.vehicle || [values.make, values.model, values.year, values.engine].filter(Boolean).join(' '),
+      notes:[['Vrsta dela',values.condition], ['Kategorija dela',values.category],
+        ['Kataloška številka',values.number], ['Sporočilo',values.message]]
+        .filter(([,value])=>value).map(([label,value])=>label+': '+value).join('\n')
+    };
+    const warnings = [];
+    if (email && !data.email) warnings.push('Preverite e-pošto.');
+    if (values.vin && !data.vin) warnings.push('Preverite VIN.');
+    return { data, warnings };
+  }
   const currency = new Intl.NumberFormat('sl-SI', { style:'currency', currency:'EUR' });
   const money = (cents) => cents == null ? '—' : currency.format(cents / 100);
   const localDate = (date) => new Date(date).toLocaleString('sl-SI', { dateStyle:'short', timeStyle:'short' });
   let current = null, offset = 0, total = 0, generation = 0, dirty = false, saving = false;
   const message = (value) => { $('[data-crm-message]').textContent = value; };
   const editorMessage = (value) => { $('[data-crm-editor-message]').textContent = value; };
+  const importStatus = (value) => { importMessage.hidden = !value; importMessage.textContent = value; };
   const element = (tag, content, className) => {
     const node = document.createElement(tag); node.textContent = content;
     if (className) node.className = className; return node;
@@ -37,12 +87,14 @@
   }
   function close() {
     current=null; dirty=false; form.hidden=true; form.reset(); $('[data-crm-quote-box]').hidden=true;
+    paste.value=''; importer.open=false; importer.hidden=true; importStatus('');
     $('[data-crm-quote-text]').value=''; $('[data-crm-events]').replaceChildren(); editorMessage('');
   }
   function canDiscard() { return !saving && (!dirty || confirm('Zavržete neshranjene spremembe?')); }
   function open(row) {
     if (!canDiscard()) return;
     close(); current=row; form.hidden=false;
+    importer.hidden=Boolean(row);
     for (const field of fields) form.elements[field].value = field.endsWith('_cents') ? (row?.[field] == null ? (field==='other_cents'?'0':'') : (row[field]/100).toFixed(2)) : (row?.[field] ?? (field==='status'?'new':''));
     $('[data-crm-form-title]').textContent = row ? 'Uredi primer' : 'Novo povpraševanje';
     $('[data-crm-history]').hidden = !row;
@@ -84,9 +136,39 @@
   $('[data-crm-next]').addEventListener('click',()=>{offset+=50;load();});
   $('[data-crm-new]').addEventListener('click',()=>open(null));
   $('[data-crm-cancel]').addEventListener('click',()=>{if(canDiscard())close();});
+  $('[data-crm-parse]').addEventListener('click',()=>{
+    if(current || saving || form.hidden) return;
+    if(importFields.some(field=>form.elements[field].value.trim())) {
+      importStatus('Polja so že izpolnjena. Počistite jih ali odprite novo povpraševanje.');
+      return;
+    }
+    if(paste.value.length > 20000) {
+      importStatus('Besedilo je predolgo. Prilepite samo eno povpraševanje.');
+      return;
+    }
+    let result;
+    try { result=parsePartsInquiry(paste.value); }
+    catch(error) { importStatus(error.message); return; }
+    const { data, warnings } = result;
+    if(importFields.some(field=>data[field].length > form.elements[field].maxLength)) {
+      importStatus('Podatki so predolgi za obrazec. Skrajšajte besedilo ali jih vnesite ročno.');
+      return;
+    }
+    for(const field of importFields) form.elements[field].value=data[field];
+    paste.value=''; importer.open=false; importer.hidden=true;
+    dirty=true; $('[data-crm-quote-box]').hidden=true;
+    importStatus(['Polja so izpolnjena. Pred shranjevanjem preverite podatke.', ...warnings].join(' '));
+    form.elements.customer.focus();
+  });
+  paste.addEventListener('input',()=>importStatus(''));
   form.addEventListener('input',()=>{dirty=true;updateProfit();$('[data-crm-quote-box]').hidden=true;});
   form.addEventListener('submit',async event=>{
     event.preventDefault(); if(saving)return;
+    if(paste.value.trim()) {
+      importer.open=true;
+      importStatus('Najprej izpolnite polja iz sporočila ali počistite prilepljeno besedilo.');
+      paste.focus(); return;
+    }
     saving=true;
     const payload=dataFromForm(); if(current)payload.version=current.version;
     const controls=[...form.querySelectorAll('input,textarea,select,button')];

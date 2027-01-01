@@ -22,7 +22,7 @@
     <meta name="twitter:card" content="summary" />
     <link rel="stylesheet" href="styles.css?v=2026-12-12-1" />
     <link rel="stylesheet" href="admin.css?v=2026-09-24-1" />
-    <link rel="stylesheet" href="crm-admin.css?v=2026-12-20-1" />
+    <link rel="stylesheet" href="crm-admin.css?v=2027-01-01-1" />
   </head>
   <body class="admin-body">
     <a class="skip-link" href="#main-content">Preskoči na glavno vsebino</a>
@@ -256,6 +256,14 @@
             </form>
             <form class="crm-editor" data-crm-form hidden autocomplete="off">
               <div class="crm-heading"><h3 data-crm-form-title>Novo povpraševanje</h3><button class="btn-secondary" type="button" data-crm-cancel>Zapri</button></div>
+              <details class="crm-import" data-crm-import hidden>
+                <summary>Prilepi povpraševanje iz Formspreeja</summary>
+                <label>Besedilo enega povpraševanja za rezervne dele
+                  <textarea data-crm-paste rows="5" spellcheck="false" autocomplete="off" placeholder="Ime: …&#10;Iskani del: …"></textarea>
+                </label>
+                <button class="btn-secondary" type="button" data-crm-parse>Izpolni polja</button>
+              </details>
+              <p class="crm-status" role="status" data-crm-import-message hidden></p>
               <div class="crm-fields">
                 <label>Ime / podjetje *<input name="customer" required maxlength="200" /></label>
                 <label>E-pošta<input name="email" type="email" maxlength="254" /></label>
@@ -291,6 +299,6 @@
     <script src="products.js?v=2026-12-12-1"></script>
     <script src="scripts.js?v=2026-12-31-1"></script>
     <script src="admin.js?v=2026-09-25-1"></script>
-    <script src="crm-admin.js?v=2026-12-20-1"></script>
+    <script src="crm-admin.js?v=2027-01-01-1"></script>
   </body>
 </html>
