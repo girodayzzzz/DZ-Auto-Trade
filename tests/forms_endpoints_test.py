@@ -48,7 +48,9 @@ def test_marketing_forms_use_configured_formspree_endpoints():
                 assert not form.get("action", "").startswith("mailto:")
                 assert "data-formspree-status" in source
                 assert "formspree-config.js" in parser.scripts
-                assert "formspree.js" in parser.scripts
+                assert "formspree.js" in [src.split("?")[0] for src in parser.scripts]
+                if "partner-referral.js" in source:
+                    assert "formspree.js?v=2027-01-02-1" in parser.scripts
 
 
 def test_formspree_config_contains_every_marketing_endpoint():

@@ -83,6 +83,16 @@ const value = key => fields[key].value;
   window.pagehide();
   assert.equal(get('paste').value,'');
   get('new').click();
+  const beforeImport = calls.length;
+  paste(['Ime','Test','Iskani del','Luč','Sporočilo','Prosim za ponudbo',
+    'Partnerska koda','P010','Način oddaje','partner za stranko','Vir kode','ročni vnos',
+    'ID povpraševanja','00000000-0000-4000-8000-000000000001','Potrditev dovoljenja','Da'].join('\n'));
+  assert.equal(value('part'),'Luč');
+  assert.equal(value('notes'),'Sporočilo: Prosim za ponudbo\nNepotrjeno priporočilo: P010 · ID: 00000000-0000-4000-8000-000000000001');
+  assert.match(get('import-message').textContent,/Preverite partnersko kodo/);
+  assert.equal(value('source'),'Formspree');
+  assert.equal(calls.length,beforeImport);
+  get('new').click();
   for (const text of ['Ime: Test\nPrevzem: Celje', 'Iskani del: Luč', 'Ime: Test\nIskani del: Luč\nIme: Druga stranka',
     'Ime: Test\nIskani del: Luč\nVrsta povpraševanja: Prevoz', 'Ime: Test\nIskani del: '+ 'x'.repeat(2001)]) {
     paste(text);
