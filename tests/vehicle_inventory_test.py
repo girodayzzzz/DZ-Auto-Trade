@@ -37,5 +37,6 @@ def test_ui_and_no_private_cache():
  for field in ['make','model','ownershipType','sellerName','internalNotes','status']:
   assert f'name="{field}"' in page
  assert '/api/vehicles' in (ROOT/'vehicle-market.js').read_text()
- assert 'Trenutno ni vozil v ponudbi.' in public
+ assert 'data-market-tools hidden' in public
+ assert 'Trenutno ni vozil v ponudbi.' in (ROOT/'vehicle-market.js').read_text()
  assert "u.pathname.startsWith('/api/')" in sw
