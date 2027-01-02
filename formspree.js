@@ -52,10 +52,13 @@ formspreeForms.forEach((form) => {
     setFormspreeStatus(form, 'Pošiljamo obrazec...', 'info');
 
     try {
+      const body = form.preparePartnerReferral
+        ? await form.preparePartnerReferral()
+        : new FormData(form);
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { Accept: 'application/json' },
-        body: new FormData(form),
+        body,
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Sporočila ni bilo mogoče poslati.');

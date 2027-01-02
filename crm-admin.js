@@ -12,7 +12,9 @@
     ['telefon','phone'], ['podatki vozila','vehicle'], ['znamka','make'], ['model','model'], ['letnik','year'],
     ['motor','engine'], ['vin','vin'], ['iskani del','part'], ['vrsta dela','condition'], ['kategorija dela','category'],
     ['kataloška številka','number'], ['sporočilo','message'], ['soglasje','consent'], ['vir','origin'],
-    ['vrsta povpraševanja','type'], ['_subject','subject']
+    ['vrsta povpraševanja','type'], ['_subject','subject'],
+    ['partnerska koda','partnerCode'], ['način oddaje','mode'], ['vir kode','codeSource'],
+    ['id povpraševanja','inquiryId'], ['potrditev dovoljenja','permission']
   ]);
   function parsePartsInquiry(text) {
     const values = {};
@@ -50,6 +52,15 @@
         .filter(([,value])=>value).map(([label,value])=>label+': '+value).join('\n')
     };
     const warnings = [];
+    if (values.partnerCode) {
+      const code = values.partnerCode.toUpperCase();
+      const id = values.inquiryId || '';
+      const validId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id);
+      if (/^[A-Z][0-9]{3}$/.test(code) && validId) {
+        data.notes = [data.notes, 'Nepotrjeno priporočilo: ' + code + ' · ID: ' + id].filter(Boolean).join('\n');
+      }
+      warnings.push('Preverite partnersko kodo in izvirno sporočilo pred pripisom posla.');
+    }
     if (email && !data.email) warnings.push('Preverite e-pošto.');
     if (values.vin && !data.vin) warnings.push('Preverite VIN.');
     return { data, warnings };

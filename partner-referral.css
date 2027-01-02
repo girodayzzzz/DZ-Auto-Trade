@@ -1,0 +1,111 @@
+.referral-prompt, .referral-panel {
+  min-width: 0;
+  color: #f8fafc;
+  background: #162133;
+  border: 1px solid #3c4a60;
+  border-radius: 14px;
+  font-size: .95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.referral-prompt {
+  display: grid;
+  padding: 1rem 1.15rem;
+  gap: .75rem;
+  border-left: 4px solid #ef424d;
+}
+.referral-prompt[hidden], .referral-prompt button[hidden], .referral-panel [hidden],
+.referral-prompt p:empty, .referral-panel p:empty {
+  display: none;
+}
+main > .referral-prompt {
+  width: min(1100px, 100% - 2rem);
+  margin: 1.25rem auto;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.referral-prompt strong { font-size: 1.08rem; }
+.referral-prompt strong span { color: #ff9a9e; letter-spacing: .04em; }
+.referral-prompt p, .referral-panel p {
+  margin: .25rem 0 0;
+  font-size: .88rem;
+  color: #d3deec;
+}
+.referral-actions {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.referral-actions button {
+  min-height: 44px;
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid #8797af;
+  color: #f8fafc;
+  font: inherit;
+  font-weight: 650;
+  padding: .5rem .85rem;
+  cursor: pointer;
+}
+.referral-actions button:is([data-accept], [data-check]) {
+  background: #c71a28;
+  border-color: #c71a28;
+  color: white;
+}
+.referral-actions button:hover { border-color: white; }
+.referral-actions button:disabled { opacity: .7; cursor: wait; }
+.referral-prompt [role="status"], .referral-panel [role="status"] {
+  grid-column: 1 / -1;
+  color: #fff;
+  font-weight: 600;
+}
+.referral-panel summary {
+  padding: .85rem 1rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.referral-panel summary span { color: #c6d1de; font-size: .87rem; font-weight: 500; }
+.referral-body {
+  padding: 0 1rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+}
+.contact-form .referral-panel label { font-size: .9rem; color: #f8fafc; }
+.contact-form .referral-panel :is(input[type="text"], select) {
+  color: #f8fafc;
+  background: #0c1523;
+  min-height: 44px;
+  font-size: 1rem;
+  margin: 0;
+}
+.contact-form .referral-panel input[type="text"] {
+  width: 9rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.contact-form .referral-panel [data-permission] label {
+  display: flex;
+  gap: .65rem;
+  align-items: flex-start;
+  font-weight: 500;
+  margin: .65rem 0 0;
+}
+.contact-form .referral-panel input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: .12rem 0 0;
+  flex: none;
+  accent-color: #d72030;
+}
+.referral-prompt :focus-visible, .referral-panel :focus-visible {
+  outline: 3px solid #a7d6ff;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  main > .referral-prompt { grid-template-columns: minmax(0, 1fr); }
+  .referral-actions button { flex: 1 1 auto; }
+}

@@ -35,7 +35,7 @@ def get_lead_form(page, css_class):
     assert form["attrs"]["method"] == "POST"
     assert form["attrs"]["data-formspree-form"] == "parts"
     assert 'src="formspree-config.js"' in source
-    assert 'src="formspree.js"' in source
+    assert 'src="formspree.js?v=2027-01-02-1"' in source
     assert "data-formspree-status" in source
     return form["fields"]
 
