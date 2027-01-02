@@ -1,0 +1,117 @@
+#vehicle-sale-form,
+#povprasevanje,
+#vozila {
+  scroll-margin-top: 6rem;
+}
+
+@media (min-width: 901px) {
+  .booking-panel.sale-panel {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 2rem;
+  }
+}
+
+.booking-panel > *,
+.vehicle-extra,
+.vehicle-extra-fields {
+  min-width: 0;
+}
+
+.sale-contact-help {
+  margin: .25rem 0 0;
+  color: var(--muted);
+}
+
+.vehicle-extra {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding-inline: .85rem;
+}
+
+.vehicle-extra summary {
+  cursor: pointer;
+  padding-block: .8rem;
+  font-weight: 700;
+}
+
+.vehicle-extra summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.vehicle-extra-fields {
+  display: grid;
+  gap: .75rem;
+  padding-block: .25rem 1rem;
+}
+
+.booking-form .checkbox-line input {
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.sale-steps h3 {
+  margin-top: 1.6rem;
+}
+
+.vehicle-sale-page .hero-actions,
+.vehicle-market-page .hero-actions,
+.home-page .hero-content .hero-actions {
+  flex-wrap: wrap;
+}
+
+.vehicle-market-page .vehicle-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.vehicle-market-page .vehicle-tools > * {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--card);
+  font-size: 1rem;
+}
+
+.vehicle-market-page .vehicle-service-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 750px) {
+  .vehicle-market-page .vehicle-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+[data-market-list] img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+@media (max-width: 680px) {
+  .vehicle-sale-page :is(input, select, textarea, summary, button, [data-formspree-status]),
+  .vehicle-market-page .vehicle-tools > * {
+    scroll-margin-bottom: 6rem;
+  }
+}
+
+.vehicle-sale-page .service-detail-card .steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .35rem;
+  font-weight: 400;
+}
+
+.vehicle-sale-page .service-detail-card h3 {
+  margin-top: 1.5rem;
+}

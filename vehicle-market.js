@@ -1,2 +1,78 @@
-(() => { const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let vehicles=[];const render=()=>{const q=$('[data-market-search]').value.toLowerCase(),fuel=$('[data-market-fuel]').value,sort=$('[data-market-sort]').value;let list=vehicles.filter(v=>(!fuel||v.fuel===fuel)&&`${v.make} ${v.model} ${v.variant}`.toLowerCase().includes(q));list.sort(sort==='priceAsc'?(a,b)=>(a.priceCents||Infinity)-(b.priceCents||Infinity):sort==='priceDesc'?(a,b)=>(b.priceCents||0)-(a.priceCents||0):(a,b)=>b.updatedAt.localeCompare(a.updatedAt));$('[data-market-list]').innerHTML=list.map(v=>`<article class="vehicle-service-card">${v.images[0]?`<img src="${esc(v.images.find(i=>i.isPrimary)?.url||v.images[0].url)}" alt="${esc(v.make)} ${esc(v.model)}" loading="lazy" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px">`:''}<h3>${esc(v.make)} ${esc(v.model)} ${esc(v.variant)}</h3><p>${esc(v.modelYear||'')} · ${Number(v.mileage).toLocaleString('sl-SI')} km · ${esc(v.fuel)} · ${esc(v.transmission)}</p><strong>${v.priceCents?new Intl.NumberFormat('sl-SI',{style:'currency',currency:'EUR'}).format(v.priceCents/100):'Cena po dogovoru'}</strong><p>${esc(v.description)}</p><a class="btn-primary" href="kontakt.html?vozilo=${encodeURIComponent(v.id)}">Povpraševanje za to vozilo</a></article>`).join('');$('[data-market-title]').textContent=list.length?`${list.length} ${list.length===1?'vozilo':'vozil'} v ponudbi`:'Trenutno ni vozil v ponudbi.';const empty=!vehicles.length;$('[data-market-summary]').textContent=empty?'Nova vozila bomo objavili, ko bodo na voljo in bodo pripravljena z vsemi dejanskimi podatki.':'Prikazana so samo trenutno objavljena vozila.'};
-fetch('/api/vehicles',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('unavailable'))).then(d=>{vehicles=d.vehicles||[];const fuels=[...new Set(vehicles.map(v=>v.fuel).filter(Boolean))];$('[data-market-fuel]').innerHTML+=fuels.map(f=>`<option>${esc(f)}</option>`).join('');render()}).catch(()=>{$('[data-market-title]').textContent='Ponudbe trenutno ni mogoče naložiti.';$('[data-market-summary]').textContent='Poskusite znova pozneje ali nam pošljite povpraševanje.';$('[data-market-list]').innerHTML='';});document.addEventListener('input',e=>{if(e.target.matches('[data-market-search]'))render()});document.addEventListener('change',e=>{if(e.target.matches('[data-market-fuel],[data-market-sort]'))render()});})();
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const title = $('[data-market-title]');
+  const summary = $('[data-market-summary]');
+  const tools = $('[data-market-tools]');
+  const search = $('[data-market-search]');
+  const fuel = $('[data-market-fuel]');
+  const sort = $('[data-market-sort]');
+  const results = $('[data-market-list]');
+  let vehicles = [];
+
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+  const euros = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR' });
+
+  function card(vehicle) {
+    const photos = vehicle.images || [];
+    const photo = photos.find(image => image.isPrimary) || photos[0];
+    const name = [vehicle.make, vehicle.model, vehicle.variant].filter(Boolean).join(' ');
+    const details = [
+      vehicle.modelYear,
+      vehicle.mileage != null ? Number(vehicle.mileage).toLocaleString('sl-SI') + ' km' : '',
+      vehicle.fuel, vehicle.transmission,
+    ].filter(Boolean).join(' · ');
+    const price = vehicle.priceCents ? euros.format(vehicle.priceCents / 100) : 'Cena po dogovoru';
+    return `<article class="vehicle-service-card">
+      ${photo ? `<img src="${escape(photo.url)}" alt="${escape(name)}" loading="lazy">` : ''}
+      <h3>${escape(name)}</h3>
+      <p>${escape(details)}</p>
+      <strong>${price}</strong>
+      <p>${escape(vehicle.description)}</p>
+      <a class="btn-primary" href="kontakt.html?vozilo=${encodeURIComponent(vehicle.id)}">Povpraševanje za to vozilo</a>
+    </article>`;
+  }
+
+  function render() {
+    const query = search.value.trim().toLowerCase();
+    const list = vehicles.filter(v => (!fuel.value || v.fuel === fuel.value) &&
+      [v.make, v.model, v.variant].join(' ').toLowerCase().includes(query));
+    const price = v => v.priceCents || Infinity;
+    if (sort.value === 'priceAsc') list.sort((a, b) => price(a) - price(b));
+    else if (sort.value === 'priceDesc') list.sort((a, b) => price(b) - price(a));
+    else list.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+
+    tools.hidden = !vehicles.length;
+    results.innerHTML = list.map(card).join('');
+    if (!vehicles.length) {
+      title.textContent = 'Trenutno ni vozil v ponudbi.';
+      summary.textContent = 'Pošljite nam podatke o svojem vozilu ali opišite, kaj iščete.';
+    } else if (!list.length) {
+      title.textContent = 'Nobeno vozilo ne ustreza vašemu iskanju.';
+      summary.textContent = 'Spremenite iskalni izraz ali izberite vsa goriva.';
+    } else {
+      title.textContent = 'Vozila v ponudbi';
+      summary.textContent = 'Število prikazanih vozil: ' + list.length;
+    }
+  }
+
+  fetch('/api/vehicles', { cache: 'no-store' }).then(response => {
+    if (!response.ok) throw new Error('unavailable');
+    return response.json();
+  }).then(data => {
+    if (!Array.isArray(data.vehicles)) throw new Error('invalid inventory');
+    vehicles = data.vehicles;
+    const fuels = new Set(vehicles.map(v => v.fuel).filter(Boolean));
+    fuel.innerHTML += [...fuels].map(value => `<option>${escape(value)}</option>`).join('');
+    render();
+    search.addEventListener('input', render);
+    fuel.addEventListener('change', render);
+    sort.addEventListener('change', render);
+  }).catch(() => {
+    tools.hidden = true;
+    results.innerHTML = '';
+    title.textContent = 'Ponudbe trenutno ni mogoče naložiti.';
+    summary.textContent = 'Poskusite znova pozneje ali nam pošljite povpraševanje.';
+  });
+})();
